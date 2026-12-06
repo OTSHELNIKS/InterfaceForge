@@ -27,6 +27,7 @@ const _nav = <(String, String, IconData)>[
   ('/wallpapers', 'Обои', Icons.wallpaper_rounded),
   ('/collections', 'Коллекции', Icons.auto_awesome_outlined),
   ('/favorites', 'Избранное', Icons.favorite_border_rounded),
+  ('/account', 'Аккаунт', Icons.person_outline_rounded),
   ('/about', 'О проекте', Icons.info_outline_rounded),
 ];
 
@@ -48,7 +49,8 @@ class _WebsiteShellState extends ConsumerState<WebsiteShell> {
 
   bool _active(String path) => widget.location == path ||
       (path == '/catalog' && widget.location.startsWith('/item/')) ||
-      (path == '/wallpapers' && widget.location.startsWith('/wallpapers/'));
+      (path == '/wallpapers' && widget.location.startsWith('/wallpapers/')) ||
+      (path == '/account' && widget.location.startsWith('/creators/'));
 
   void _go(String path, {bool drawer = false}) {
     if (drawer) Navigator.of(context).pop();
@@ -150,6 +152,7 @@ class _WebsiteShellState extends ConsumerState<WebsiteShell> {
         actions: <Widget>[
           IconButton(tooltip: 'Каталог', onPressed: () => context.go('/catalog'), icon: const Icon(Icons.search_rounded)),
           IconButton(tooltip: 'Избранное', onPressed: () => context.go('/favorites'), icon: const Icon(Icons.favorite_border_rounded)),
+          IconButton(tooltip: 'Аккаунт', onPressed: () => context.go('/account'), icon: const Icon(Icons.person_outline_rounded)),
           const SizedBox(width: 8),
         ],
       ),

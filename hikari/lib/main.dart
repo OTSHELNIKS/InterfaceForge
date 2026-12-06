@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hikari/app/app.dart';
 import 'package:hikari/app/providers.dart';
+import 'package:hikari/features/community/community_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
@@ -28,9 +30,19 @@ Future<void> main() async {
     await prefs.setString('hikari.themeMode', 'light');
   }
 
+  CommunityRepository? community;
+  try {
+    await Supabase.initialize(url: communityUrl, publishableKey: communityPublishableKey,
+      authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit));
+    community = SupabaseCommunityRepository(Supabase.instance.client);
+  } catch (_) {
+    // Каталог доступен даже при ошибке инициализации аккаунта.
+  }
+
   runApp(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs),
+        communityRepositoryProvider.overrideWithValue(community)],
       child: const HikariApp(),
     ),
   );

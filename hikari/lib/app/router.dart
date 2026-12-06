@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hikari/features/website/website.dart';
+import 'package:hikari/features/community/account_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) => GoRouter(
   initialLocation: '/home',
@@ -16,6 +17,8 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
         GoRoute(path: '/collections', builder: (context, state) => const WebsiteCollections()),
         GoRoute(path: '/favorites', builder: (context, state) => const WebsiteCatalog(favoritesOnly: true)),
         GoRoute(path: '/item/:id', builder: (context, state) => WebsiteDetail(id: state.pathParameters['id']!)),
+        GoRoute(path: '/account', builder: (context, state) => const AccountPage()),
+        GoRoute(path: '/creators/:handle', builder: (context, state) => PublicCreatorPage(handle: state.pathParameters['handle']!)),
         GoRoute(path: '/about', builder: (context, state) => const WebsiteAbout()),
       ],
     ),
