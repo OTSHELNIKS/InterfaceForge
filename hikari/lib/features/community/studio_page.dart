@@ -87,6 +87,16 @@ class _StudioPageState extends ConsumerState<StudioPage> {
     final account = ref.read(communityRepositoryProvider);
     final submissions = ref.read(submissionRepositoryProvider);
     final id = account?.userId;
+    if (_loadedId != id) {
+      _works = <WallpaperSubmission>[];
+      _hasProfile = false;
+      _draftFileStatus = null;
+      _rights = false;
+      _notice = null;
+      _error = null;
+      _title.clear();
+      _description.clear();
+    }
     _loadedId = id;
     final generation = ++_generation;
     if (id == null || account == null || submissions == null) {
@@ -114,17 +124,18 @@ class _StudioPageState extends ConsumerState<StudioPage> {
   Future<void> _run(Future<void> Function(SubmissionRepository) action, {String? success}) async {
     final repo = ref.read(submissionRepositoryProvider);
     if (repo == null || _busy) return;
+    final ownerId = ref.read(communityRepositoryProvider)?.userId;
     setState(() { _busy = true; _error = null; _notice = null; });
     try {
       await action(repo);
-      if (mounted) {
+      if (mounted && ref.read(communityRepositoryProvider)?.userId == ownerId) {
         await _refresh();
-        if (mounted && success != null) setState(() => _notice = success);
+        if (mounted && ref.read(communityRepositoryProvider)?.userId == ownerId && success != null) setState(() => _notice = success);
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && ref.read(communityRepositoryProvider)?.userId == ownerId) {
         await _refresh();
-        if (mounted) setState(() => _error = _studioError(error));
+        if (mounted && ref.read(communityRepositoryProvider)?.userId == ownerId) setState(() => _error = _studioError(error));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -140,10 +151,11 @@ class _StudioPageState extends ConsumerState<StudioPage> {
   }
 
   Future<void> _upload(WallpaperSubmission work) async {
+    final ownerId = ref.read(communityRepositoryProvider)?.userId;
     await _run((repo) async {
       if (await repo.hasFile(work)) throw const FormatException('already_uploaded');
       final picked = await ref.read(wallpaperPickerProvider)();
-      if (picked == null) return;
+      if (picked == null || !mounted || ref.read(communityRepositoryProvider)?.userId != ownerId) return;
       await repo.upload(work, picked.bytes);
     }, success: 'Если файл выбран, он сохранён в закрытом хранилище.');
   }
