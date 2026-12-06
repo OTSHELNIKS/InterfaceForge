@@ -14,7 +14,7 @@ Flutter MVP для Windows и Android: локальный каталог тем 
 Нужен Flutter 3.50.1 (Dart 3.14), инструменты соответствующей платформы и доступ к pub.dev.
 
 ```sh
-python3 tools/check_assets.py   # пути к ассетам из catalog.json существуют
+python3 tools/check_assets.py   # наличие и размеры оригиналов и миниатюр
 flutter pub get
 flutter analyze
 flutter test test/catalog_test.dart test/providers_test.dart test/assets_test.dart test/website_test.dart
@@ -106,3 +106,8 @@ flutter build web --release --base-href /InterfaceForge/
 генерации изображений по мотивам исходного макета; она отделена от фона и
 используется как декоративный слой. Горы остаются фрагментом макета. Это
 не обои для скачивания и не подмена интерактивных элементов сайта.
+
+Карточки используют уменьшенные JPEG из `assets/wallpaper-previews/`, а экран
+работы и скачивание — оригиналы из `assets/wallpapers/`. При обновлении работ
+необходимо пересоздавать обе миниатюры (480 × 270 и 270 × 480); проверка
+`tools/check_assets.py` сверяет наличие и размеры обеих версий.

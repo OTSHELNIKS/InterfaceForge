@@ -13,6 +13,7 @@ void main() {
       for (final path in <String>[item.asset, item.assetLandscape]) {
         // Бросит исключение, если ассет отсутствует или не объявлен в pubspec.
         await rootBundle.load(path);
+        await rootBundle.load(path.replaceFirst('assets/wallpapers/', 'assets/wallpaper-previews/'));
       }
     }
   });

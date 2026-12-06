@@ -642,7 +642,6 @@ class WebsiteAbout extends StatelessWidget {
   ]));
 }
 
-/// Отдельный каталог оригинальных файлов, не связанных с превью концепции.
 // Значения взяты из полей colors каталога, а не рассчитаны по превью.
 const _wallpaperColors = <(String, String, Color)>[
   ('vermilion', 'Красный', Color(0xFFC9362B)),
@@ -653,6 +652,7 @@ const _wallpaperColors = <(String, String, Color)>[
   ('indigo', 'Индиго', Color(0xFF2E4A73)),
 ];
 
+/// Отдельный каталог оригинальных файлов, не связанных с превью концепции.
 class WallpaperCatalog extends ConsumerStatefulWidget {
   const WallpaperCatalog({super.key, required this.uri});
   final Uri uri;
@@ -799,7 +799,8 @@ class WallpaperGrid extends ConsumerWidget {
               child: InkWell(key: ValueKey<String>('wallpaper-${item.id}'),
                 onTap: () => context.go(Uri(path: '/wallpapers/${item.id}', queryParameters: <String, String>{'format': orientation, 'from': returnTo}).toString()),
                 child: Semantics(label: 'Открыть обои ${item.title}', button: true,
-                  child: Ink.image(image: AssetImage(orientation == 'phone' ? item.asset : item.assetLandscape), fit: BoxFit.cover)),
+                  child: Ink.image(image: AssetImage((orientation == 'phone' ? item.asset : item.assetLandscape)
+                    .replaceFirst('assets/wallpapers/', 'assets/wallpaper-previews/')), fit: BoxFit.cover)),
               ),
             ),
             Positioned(top: 4, right: 4, child: IconButton.filled(

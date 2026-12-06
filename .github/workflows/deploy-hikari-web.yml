@@ -39,6 +39,9 @@ jobs:
       - name: Flutter version
         run: flutter --version
 
+      - name: Validate wallpaper files and thumbnails
+        run: python3 hikari/tools/check_assets.py
+
       - name: Install dependencies
         working-directory: hikari
         run: flutter pub get

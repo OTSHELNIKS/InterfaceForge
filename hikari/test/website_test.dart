@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hikari/app/app.dart';
 import 'package:hikari/app/providers.dart';
@@ -51,6 +52,25 @@ void main() {
     expect(find.text('Скачать превью'), findsOneWidget);
     expect(find.text('Превью JPEG · 173 × 99 пикселей'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('desktop navigation can be activated by keyboard', (tester) async {
+    await launch(tester, const Size(1223, 844));
+    Focus.of(tester.element(find.text('Обои').first)).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Настоящие файлы для компьютера и телефона. Изображения отличаются от превью дизайн-концепции.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('interface motion honours reduced motion setting', (tester) async {
+    Duration? duration;
+    await tester.pumpWidget(MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: Builder(builder: (context) { duration = motion(context); return const SizedBox(); }),
+    ));
+    expect(duration, Duration.zero);
   });
 
   testWidgets('wallpaper format and favorites reflect the chosen original', (tester) async {

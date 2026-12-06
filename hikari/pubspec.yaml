@@ -61,6 +61,7 @@ flutter:
     - assets/catalog/
     - assets/design/
     - assets/wallpapers/
+    - assets/wallpaper-previews/
     - assets/textures/
 
   fonts:
