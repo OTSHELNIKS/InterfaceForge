@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hikari/app/providers.dart';
 import 'package:hikari/core/theme/app_text.dart';
 import 'package:hikari/core/widgets/hikari_logo.dart';
+import 'package:hikari/core/widgets/grain_overlay.dart';
 import 'package:hikari/features/home/design_data.dart';
 import 'package:hikari/data/models/hikari_item.dart';
 import 'package:hikari/features/website/download.dart';
@@ -65,7 +66,7 @@ class _WebsiteShellState extends ConsumerState<WebsiteShell> {
           width: 185,
           height: 260,
           child: IgnorePointer(child: ExcludeSemantics(child: Image.asset(
-            'assets/design/decor-sakura-branch.png', fit: BoxFit.contain, alignment: Alignment.centerLeft,
+            'assets/design/sakura-art.png', fit: BoxFit.contain, alignment: Alignment.centerLeft,
           ))),
         ),
       SafeArea(child: Column(children: <Widget>[
@@ -170,7 +171,7 @@ class _WebsiteShellState extends ConsumerState<WebsiteShell> {
 }
 
 /// Орнамент является частью фона всех разделов и не перехватывает ввод.
-/// Исходная ветка и горы взяты из утверждённого макета без кадрирования.
+/// Горы из макета и новая ветка в его стиле не перехватывают ввод.
 class SitePaperDecoration extends StatelessWidget {
   const SitePaperDecoration({super.key, this.home = false});
   final bool home;
@@ -185,13 +186,14 @@ class SitePaperDecoration extends StatelessWidget {
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: <Color>[Color(0xFFF5F0E6), paper, Color(0xFFF6F1E8)]),
       ))),
+      const Positioned.fill(child: GrainOverlay(opacity: 0.025)),
       Positioned(
         right: 0, top: home ? (mobile ? 390 : 360) : (mobile ? 8 : 24),
-        width: branchWidth, height: branchWidth * 260 / 185,
+        width: branchWidth, height: branchWidth * 1214 / 864,
         child: Opacity(
           opacity: mobile ? 0.20 : 0.25,
           child: Transform.flip(flipX: true, child: Image.asset(
-            'assets/design/decor-sakura-branch.png', fit: BoxFit.contain,
+            'assets/design/sakura-art.png', fit: BoxFit.contain,
           )),
         ),
       ),
@@ -225,7 +227,7 @@ class PageFrame extends StatelessWidget {
   );
 }
 
-/// Иллюстрированное завершение страницы, с оригинальной веткой из макета.
+/// Иллюстрированное завершение страницы.
 class SiteFooter extends StatelessWidget {
   const SiteFooter({super.key});
 
@@ -237,7 +239,7 @@ class SiteFooter extends StatelessWidget {
       padding: const EdgeInsets.only(top: 20),
       child: Row(children: <Widget>[
         Expanded(flex: 4, child: SizedBox(height: 210, child: IgnorePointer(child: ExcludeSemantics(
-          child: Image.asset('assets/design/decor-sakura-branch.png', fit: BoxFit.contain, alignment: Alignment.centerLeft),
+          child: Image.asset('assets/design/sakura-art.png', fit: BoxFit.contain, alignment: Alignment.centerLeft),
         )))),
         const SizedBox(width: 16),
         Expanded(flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
@@ -271,14 +273,14 @@ class WebsiteHome extends StatelessWidget {
         constraints: BoxConstraints(minHeight: small ? 330 : 340),
         child: Stack(children: <Widget>[
           Positioned.fill(child: Image.asset('assets/design/hero-clean.jpg', fit: BoxFit.cover)),
-          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: <Color>[Color(0xE51A1A21), Color(0x661A1A21), Color(0x111A1A21)])))),
+          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: <Color>[Color(0xEF1A1A21), Color(0xA61A1A21), Color(0x331A1A21)])))),
           Padding(padding: EdgeInsets.all(small ? 24 : 44), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
-            Text('HIKARI · 光', style: AppText.label(12, color: Colors.white70)),
+            Text('HIKARI · 光', style: AppText.label(11, color: Colors.white70, letterSpacing: 1.4)),
             const SizedBox(height: 14),
-            Text('Красота\nв простых вещах', style: AppText.display(small ? 30 : 42, color: Colors.white, height: 1.12)),
+            Text('Красота\nв простых вещах', style: AppText.display(small ? 32 : 46, color: Colors.white, height: 1.12)),
             const SizedBox(height: 12),
             ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430), child: Text('Японские мотивы, спокойные цвета и маленькие моменты гармонии.', style: AppText.body(14, color: Colors.white, height: 1.4))),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             FilledButton.icon(onPressed: () => context.go('/collections'), style: FilledButton.styleFrom(backgroundColor: red, foregroundColor: Colors.white, minimumSize: const Size(0, 48)), icon: const Icon(Icons.arrow_forward_rounded, size: 18), label: const Text('Открыть коллекции')),
           ])),
         ]),

@@ -24,6 +24,7 @@ void main() {
       'assets/design/decor-blossom.png',
       'assets/design/decor-mountains.png',
       'assets/design/decor-sakura-branch.png',
+      'assets/design/sakura-art.png',
       'assets/design/decor-mountains-soft.png',
       'assets/design/collection-1.jpg',
       'assets/design/work-01.jpg',

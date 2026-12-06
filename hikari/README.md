@@ -96,3 +96,10 @@ flutter build web --release --base-href /InterfaceForge/
 ## Ресурсы
 
 Шрифты Inter, Playfair Display, Caveat Brush, Yuji Syuku и Shippori Mincho распространяются по SIL Open Font License; тексты лицензий находятся в `assets/fonts/licenses/`. Графика главной в `assets/design/` вырезана из выбранного макета [`../design/hikari-light-concept.png`](../design/hikari-light-concept.png) и очищена от запечённого текста/сердечек. Hero и обложки коллекций в `assets/wallpapers/generated-*.jpg` сгенерированы ИИ для остальных экранов; скрипт `tools/gen_assets.py` оставлен как легаси-генератор процедурной графики MVP и не должен перезаписывать новые изображения.
+
+### Декор веб-версии
+
+Ветка `assets/design/sakura-art.png` — новая иллюстрация, созданная с помощью
+генерации изображений по мотивам исходного макета; она отделена от фона и
+используется как декоративный слой. Горы остаются фрагментом макета. Это
+не обои для скачивания и не подмена интерактивных элементов сайта.
