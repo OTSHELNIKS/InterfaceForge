@@ -21,6 +21,7 @@
   "favoritePersisted": true,
   "catalogFiltersAndBack": true,
   "paletteFilterAndReturn": true,
+  "communityApiAndInvalidLoginChecked": true,
   "downloadChecked": {
     "desktop": "1920×1080",
     "phone": "1080×1920",
