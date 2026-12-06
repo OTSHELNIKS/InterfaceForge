@@ -12,6 +12,7 @@ String _messageFor(Object error) {
   if (error is AuthException) {
     if (error.code == 'invalid_credentials') return 'Неверная почта или пароль.';
     if (error.code == 'email_not_confirmed') return 'Сначала подтвердите адрес электронной почты.';
+    if (error.code == 'email_address_not_authorized') return 'Пока письма регистрации доступны только тестовым адресам.';
     if (error.code == 'over_email_send_rate_limit' || error.code == 'over_request_rate_limit') {
       return 'Слишком много запросов. Подождите и попробуйте снова.';
     }
@@ -182,6 +183,10 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
   Widget _authForm() => Form(key: _form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
     Text(_register ? 'Создать аккаунт' : 'Войти', style: AppText.display(24, color: ink)),
+    if (_register) ...<Widget>[
+      const SizedBox(height: 10),
+      Text('Регистрация пока тестируется: письма доступны ограниченному кругу адресов. Для открытого запуска требуется настроить почтовый сервис.', style: AppText.body(13, color: muted)),
+    ],
     const SizedBox(height: 18),
     TextFormField(controller: _email, enabled: !_busy, keyboardType: TextInputType.emailAddress,
       autofillHints: const <String>[AutofillHints.email], decoration: const InputDecoration(labelText: 'Электронная почта'),

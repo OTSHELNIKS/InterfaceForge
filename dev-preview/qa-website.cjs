@@ -97,6 +97,19 @@ const crypto = require('node:crypto');
   tree = await aria();
   assert(tree.includes('Аккаунт') && tree.includes('Электронная почта') && tree.includes('Создать аккаунт'), 'account page missing');
   await shot('website-desktop-account.jpg', 1223, 900);
+  // Только публичный клиентский ключ; реальных пользователей и писем не создаём.
+  const api = 'https://tscnzofjqmkserxjyrut.supabase.co';
+  const publicKey = 'sb_publishable_0631XUxOtlcgb-cBwqwrhw_D5VBGhW9';
+  const profilesStatus = await page.evaluate(async ({api, publicKey}) => {
+    const response = await fetch(api + '/rest/v1/hikari_creator_profiles?select=handle&limit=0', { headers: { apikey: publicKey } });
+    return response.status;
+  }, {api, publicKey});
+  assert.equal(profilesStatus, 200, 'public profile API or CORS unavailable');
+  const invalidLogin = await fetch(api + '/auth/v1/token?grant_type=password', {
+    method: 'POST', headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'nobody@example.invalid', password: 'not-a-real-password' }),
+  });
+  assert.equal(invalidLogin.status, 400, 'auth API did not reject invalid login');
   await route('/collections');
   tree = await aria();
   assert(tree.includes('Сезоны Японии') && tree.includes('Коллекции'), 'collections missing');
@@ -128,7 +141,7 @@ const crypto = require('node:crypto');
   assert.deepEqual(errors, [], 'browser errors');
   assert.deepEqual(badResponses, [], 'bad HTTP responses');
   assert.deepEqual(requests, [], 'failed requests');
-  const report = { desktop: { width: 1223, height: 900 }, mobile: { width: 390, height: 844, overflowX: overflow }, routesChecked: ['/home','/catalog?tag=Природа','/item/akane-no-sora (reload)','/wallpapers/akane-no-sora (desktop and phone)','/collections','/about','/favorites'], sidebarPersisted: true, favoritePersisted: true, catalogFiltersAndBack: true, paletteFilterAndReturn: true, downloadChecked: { desktop: '1920×1080', phone: '1080×1920', bothSha256Match: true }, errors, badResponses, requests };
+  const report = { desktop: { width: 1223, height: 900 }, mobile: { width: 390, height: 844, overflowX: overflow }, routesChecked: ['/home','/catalog?tag=Природа','/item/akane-no-sora (reload)','/wallpapers/akane-no-sora (desktop and phone)','/collections','/about','/favorites'], sidebarPersisted: true, favoritePersisted: true, catalogFiltersAndBack: true, paletteFilterAndReturn: true, communityApiAndInvalidLoginChecked: true, downloadChecked: { desktop: '1920×1080', phone: '1080×1920', bothSha256Match: true }, errors, badResponses, requests };
   fs.writeFileSync('design/qa/website-report.json', JSON.stringify(report, null, 2));
   console.log('QA_REPORT ' + JSON.stringify(report));
   await browser.close();

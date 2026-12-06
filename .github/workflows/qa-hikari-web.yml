@@ -55,6 +55,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Сохраняем lockfile, разрешённый flutter pub get на раннере.
+          git add hikari/pubspec.lock
           git add -f design/qa/website-*.jpg design/qa/website-report.json
           git diff --cached --quiet || git commit -m "QA: publish website audit"
           git push origin HEAD:refs/heads/arena/45285b5c-interfaceforge
