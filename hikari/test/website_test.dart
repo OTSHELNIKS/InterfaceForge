@@ -92,6 +92,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('wallpaper palette filter combines with format and survives detail return', (tester) async {
+    await launch(tester, const Size(1223, 844));
+    await tester.tap(find.text('Обои').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Для телефона'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Индиго'));
+    await tester.pumpAndSettle();
+    expect(find.text('Akane no Sora'), findsNothing);
+    expect(find.byKey(const ValueKey<String>('wallpaper-ai-no-kawa')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('wallpaper-ai-no-kawa')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('wallpaper-ai-no-kawa')));
+    await tester.pumpAndSettle();
+    expect(find.text('Палитра работы'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Телефон · 1080 × 1920'), findsOneWidget);
+    await tester.tap(find.text('Назад к списку'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Индиго')).selected, isTrue);
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Для телефона')).selected, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('mobile drawer opens and navigates', (tester) async {
     await launch(tester, const Size(390, 844));
     await tester.tap(find.byTooltip('Open navigation menu'));

@@ -643,6 +643,16 @@ class WebsiteAbout extends StatelessWidget {
 }
 
 /// Отдельный каталог оригинальных файлов, не связанных с превью концепции.
+// Значения взяты из полей colors каталога, а не рассчитаны по превью.
+const _wallpaperColors = <(String, String, Color)>[
+  ('vermilion', 'Красный', Color(0xFFC9362B)),
+  ('sakura', 'Розовый', Color(0xFFEBA6B7)),
+  ('gold', 'Золотой', Color(0xFFC9A227)),
+  ('paper', 'Бумажный', Color(0xFFF7F1E8)),
+  ('ink', 'Тушь', Color(0xFF1E1917)),
+  ('indigo', 'Индиго', Color(0xFF2E4A73)),
+];
+
 class WallpaperCatalog extends ConsumerStatefulWidget {
   const WallpaperCatalog({super.key, required this.uri});
   final Uri uri;
@@ -669,7 +679,13 @@ class _WallpaperCatalogState extends ConsumerState<WallpaperCatalog> {
   @override
   void dispose() { _debounce?.cancel(); _search.dispose(); super.dispose(); }
   void _setQuery(String key, String? value) {
+    _debounce?.cancel();
     final params = Map<String, String>.from(widget.uri.queryParameters);
+    // Не теряем ещё не применённый текст, если пользователь сразу меняет фильтр.
+    if (key != 'q') {
+      final pendingQuery = _search.text.trim();
+      if (pendingQuery.isEmpty) { params.remove('q'); } else { params['q'] = pendingQuery; }
+    }
     if (value == null || value.isEmpty) { params.remove(key); } else { params[key] = value; }
     context.go(Uri(path: '/wallpapers', queryParameters: params.isEmpty ? null : params).toString());
   }
@@ -677,6 +693,8 @@ class _WallpaperCatalogState extends ConsumerState<WallpaperCatalog> {
   Widget build(BuildContext context) {
     final query = (widget.uri.queryParameters['q'] ?? '').trim().toLowerCase();
     final orientation = widget.uri.queryParameters['format'] == 'phone' ? 'phone' : 'desktop';
+    final requestedColor = widget.uri.queryParameters['color'];
+    final palette = _wallpaperColors.any((color) => color.$1 == requestedColor) ? requestedColor : null;
     final catalog = ref.watch(catalogProvider);
     return PageFrame(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
       sectionTitle('Обои', eyebrow: 'Hikari · 光', description: 'Настоящие файлы для компьютера и телефона. Изображения отличаются от превью дизайн-концепции.'),
@@ -693,13 +711,36 @@ class _WallpaperCatalogState extends ConsumerState<WallpaperCatalog> {
         ChoiceChip(label: const Text('Для компьютера'), selected: orientation == 'desktop', onSelected: (_) => _setQuery('format', null)),
         ChoiceChip(label: const Text('Для телефона'), selected: orientation == 'phone', onSelected: (_) => _setQuery('format', 'phone')),
       ]),
+      const SizedBox(height: 18),
+      Text('Цвет в палитре', style: AppText.body(14, color: ink, weight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text('По указанной палитре работы, не по преобладающему цвету изображения.', style: AppText.body(12, color: muted)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
+        ChoiceChip(label: const Text('Все цвета'), selected: palette == null, onSelected: (_) => _setQuery('color', null)),
+        for (final swatch in _wallpaperColors)
+          ChoiceChip(
+            avatar: CircleAvatar(backgroundColor: swatch.$3),
+            label: Text(swatch.$2), selected: palette == swatch.$1,
+            onSelected: (_) => _setQuery('color', swatch.$1),
+          ),
+      ]),
+      if (widget.uri.queryParameters.isNotEmpty) Align(alignment: Alignment.centerLeft, child: TextButton(
+        onPressed: () { _debounce?.cancel(); _search.clear(); context.go('/wallpapers'); },
+        child: const Text('Сбросить фильтры'),
+      )),
       const SizedBox(height: 20),
       catalog.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Text('Не удалось загрузить каталог: $error', style: AppText.body(14, color: muted)),
         data: (data) {
-          final items = data.items.where((item) => query.isEmpty || item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query) || item.tags.any((tag) => tag.toLowerCase().contains(query))).toList();
-          if (items.isEmpty) return Text('Ничего не найдено. Попробуйте другой запрос.', style: AppText.body(14, color: muted));
+          final selectedColor = _wallpaperColors.where((color) => color.$1 == palette);
+          final colorValue = selectedColor.isEmpty ? null : selectedColor.first.$3.toARGB32();
+          final items = data.items.where((item) =>
+            (query.isEmpty || item.title.toLowerCase().contains(query) || item.description.toLowerCase().contains(query) || item.tags.any((tag) => tag.toLowerCase().contains(query))) &&
+            (colorValue == null || item.colors.any((color) => color.toARGB32() == colorValue))
+          ).toList();
+          if (items.isEmpty) return Text('Ничего не найдено. Попробуйте изменить запрос или цвет.', style: AppText.body(14, color: muted));
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
             Text('${items.length} ${workCount(items.length)}', style: AppText.body(13, color: muted)),
             const SizedBox(height: 14), WallpaperGrid(items: items, orientation: orientation, returnTo: widget.uri.toString()),
@@ -815,6 +856,13 @@ class WallpaperDetail extends ConsumerWidget {
               Text('ОБОИ · HIKARI', style: AppText.label(10, color: red)),
               const SizedBox(height: 12), Text(item.title, style: AppText.display(32, color: ink, height: 1.15)),
               const SizedBox(height: 12), Text(item.description, style: AppText.body(15, color: muted)),
+              const SizedBox(height: 18), Text('Палитра работы', style: AppText.display(19, color: ink)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
+                for (final color in item.colors)
+                  Tooltip(message: '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+                    child: Container(width: 28, height: 28, decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: line)))),
+              ]),
               const SizedBox(height: 18), Text('Формат', style: AppText.display(19, color: ink)),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
@@ -822,7 +870,7 @@ class WallpaperDetail extends ConsumerWidget {
                 ChoiceChip(label: const Text('Телефон · 1080 × 1920'), selected: portrait, onSelected: (_) => selectFormat('phone')),
               ]),
               const SizedBox(height: 12),
-              Text('Выберите формат: превью и скачиваемый файл переключаются вместе.', style: AppText.body(13, color: muted)),
+              Text('JPEG · ${portrait ? '1080 × 1920' : '1920 × 1080'} пикселей. Превью и файл переключаются вместе.', style: AppText.body(13, color: muted)),
               const SizedBox(height: 18),
               Wrap(spacing: 10, runSpacing: 10, children: <Widget>[
                 FilledButton.icon(
