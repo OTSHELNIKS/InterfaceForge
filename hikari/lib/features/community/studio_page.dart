@@ -254,8 +254,8 @@ class _StudioPageState extends ConsumerState<StudioPage> {
         return Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: _busy ? null : () => _upload(work), icon: const Icon(Icons.upload_file), label: const Text('Выбрать и загрузить JPEG')));
       }),
       const SizedBox(height: 12),
-      CheckboxListTile(value: _rights, onChanged: _busy ? null : (value) => setState(() => _rights = value ?? false), contentPadding: EdgeInsets.zero,
-        title: const Text('Подтверждаю, что обладаю правами на публикацию этой работы.')),
+      Material(color: Colors.transparent, child: CheckboxListTile(value: _rights, onChanged: _busy ? null : (value) => setState(() => _rights = value ?? false), contentPadding: EdgeInsets.zero,
+        title: const Text('Подтверждаю, что обладаю правами на публикацию этой работы.'))),
       Wrap(spacing: 12, runSpacing: 8, children: <Widget>[
         FilledButton(onPressed: !_rights || _busy ? null : () => _submit(work), style: FilledButton.styleFrom(backgroundColor: red, foregroundColor: Colors.white), child: const Text('Отправить на проверку')),
         TextButton(onPressed: _busy ? null : () => _cancel(work), child: const Text('Отменить черновик')),
