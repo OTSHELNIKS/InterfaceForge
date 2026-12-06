@@ -176,7 +176,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             ],
           ])),
         const SizedBox(height: 18),
-        Text('Публикация работ и модерация ещё разрабатываются. Избранное пока сохраняется только в этом браузере.', style: AppText.body(13, color: muted)),
+        Text('Черновики обоев можно отправить в закрытую очередь. Проверка и публикация ещё разрабатываются; избранное пока хранится только в этом браузере.', style: AppText.body(13, color: muted)),
+        Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => context.go('/studio'), child: const Text('Открыть студию автора →'))),
       ]),
     )));
   }

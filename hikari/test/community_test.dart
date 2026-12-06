@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,8 @@ import 'package:hikari/app/app.dart';
 import 'package:hikari/app/providers.dart';
 import 'package:hikari/data/models/catalog_data.dart';
 import 'package:hikari/features/community/community_repository.dart';
+import 'package:hikari/features/community/submission_repository.dart';
+import 'package:hikari/features/community/studio_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeCommunity implements CommunityRepository {
@@ -26,8 +29,31 @@ class FakeCommunity implements CommunityRepository {
   @override Future<void> saveProfile(CreatorProfile value) async { profile = value; }
 }
 
+class FakeSubmissions implements SubmissionRepository {
+  final List<WallpaperSubmission> works = <WallpaperSubmission>[];
+  bool filePresent = false;
+  bool rightsSent = false;
+  @override Future<List<WallpaperSubmission>> list() async => List<WallpaperSubmission>.of(works);
+  @override Future<WallpaperSubmission> create(String title, String description) async {
+    final work = WallpaperSubmission(id: 'test', title: title, description: description, status: 'draft');
+    works.insert(0, work);
+    return work;
+  }
+  @override Future<bool> hasFile(WallpaperSubmission submission) async => filePresent;
+  @override Future<void> upload(WallpaperSubmission submission, Uint8List bytes) async { filePresent = true; }
+  @override Future<void> submit(WallpaperSubmission submission, bool rights) async {
+    if (!filePresent || !rights) throw StateError('file and rights required');
+    rightsSent = rights;
+    works[0] = WallpaperSubmission(id: submission.id, title: submission.title, description: submission.description, status: 'pending');
+  }
+  @override Future<void> cancel(WallpaperSubmission submission) async {
+    works[0] = WallpaperSubmission(id: submission.id, title: submission.title, description: submission.description, status: 'cancelled');
+  }
+  @override Future<void> cleanup(WallpaperSubmission submission) async { filePresent = false; }
+}
+
 void main() {
-  Future<FakeCommunity> launch(WidgetTester tester, Size size) async {
+  Future<FakeCommunity> launch(WidgetTester tester, Size size, {FakeSubmissions? submissions}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -41,6 +67,8 @@ void main() {
       sharedPreferencesProvider.overrideWithValue(prefs),
       catalogProvider.overrideWith((ref) async => catalog),
       communityRepositoryProvider.overrideWithValue(repo),
+      submissionRepositoryProvider.overrideWithValue(submissions),
+      wallpaperPickerProvider.overrideWithValue(() async => PickedImage(Uint8List.fromList(<int>[0xff, 0xd8, 0xff, 0xd9]))),
     ], child: const HikariApp()));
     await tester.pumpAndSettle();
     return repo;
@@ -89,4 +117,47 @@ void main() {
     expect(find.textContaining('подтвердите адрес по ссылке'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('author creates a private draft, uploads and confirms rights', (tester) async {
+    final uploads = FakeSubmissions();
+    final account = await launch(tester, const Size(1223, 844), submissions: uploads);
+    account.profile = const CreatorProfile(handle: 'author', displayName: 'Автор', bio: '');
+    await account.signIn('author@example.test', 'test-password');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Студия автора').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Название работы'), 'Мои обои');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Создать черновик'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Создать черновик'));
+    await tester.pumpAndSettle();
+    expect(find.text('Черновик · Мои обои'), findsOneWidget);
+    await tester.ensureVisible(find.text('Выбрать и загрузить JPEG'));
+    await tester.tap(find.text('Выбрать и загрузить JPEG'));
+    await tester.pumpAndSettle();
+    expect(uploads.filePresent, isTrue);
+    final send = find.widgetWithText(FilledButton, 'Отправить на проверку');
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await tester.ensureVisible(find.byType(CheckboxListTile));
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Отправить'));
+    await tester.pumpAndSettle();
+    expect(uploads.rightsSent, isTrue);
+    expect(find.text('В закрытой очереди'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('short phone drawer can scroll to all navigation entries', (tester) async {
+    await launch(tester, const Size(320, 480), submissions: FakeSubmissions());
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Студия автора').last);
+    await tester.tap(find.text('Студия автора').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Войдите и создайте профиль автора, чтобы отправить работу.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }

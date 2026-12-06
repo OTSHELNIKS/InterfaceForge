@@ -28,6 +28,7 @@ const _nav = <(String, String, IconData)>[
   ('/collections', 'Коллекции', Icons.auto_awesome_outlined),
   ('/favorites', 'Избранное', Icons.favorite_border_rounded),
   ('/account', 'Аккаунт', Icons.person_outline_rounded),
+  ('/studio', 'Студия автора', Icons.brush_outlined),
   ('/about', 'О проекте', Icons.info_outline_rounded),
 ];
 
@@ -71,7 +72,9 @@ class _WebsiteShellState extends ConsumerState<WebsiteShell> {
             'assets/design/sakura-art.png', fit: BoxFit.contain, alignment: Alignment.centerLeft,
           ))),
         ),
-      SafeArea(child: Column(children: <Widget>[
+      SafeArea(child: LayoutBuilder(builder: (context, inner) => SingleChildScrollView(
+        child: ConstrainedBox(constraints: BoxConstraints(minHeight: inner.maxHeight),
+          child: IntrinsicHeight(child: Column(children: <Widget>[
         Padding(
           padding: EdgeInsets.fromLTRB(collapsed ? 8 : 20, 18, collapsed ? 8 : 10, 22),
           child: Row(children: <Widget>[
@@ -128,7 +131,8 @@ class _WebsiteShellState extends ConsumerState<WebsiteShell> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Text('ЯПОНСКАЯ ЭСТЕТИКА\nВ КАЖДОЙ ДЕТАЛИ', style: AppText.label(10, color: muted, height: 1.6)),
         ),
-      ])),
+      ]))),
+      ))),
       ])),
     );
   }
