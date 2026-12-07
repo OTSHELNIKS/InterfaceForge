@@ -19,7 +19,7 @@ jobs:
           import bcrypt, json, secrets
           pw = secrets.token_urlsafe(32)
           nonce = secrets.token_hex(10)
-          emails = [f'hikari-check-{nonce}-{role}@example.invalid' for role in ('author', 'reviewer')]
+          emails = [f'hikari-check-{nonce}-{role}@example.com' for role in ('author', 'reviewer')]
           encoded = bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
           with open('/tmp/hikari-test-auth.json','w') as f:
               json.dump({'password': pw, 'emails': emails}, f)

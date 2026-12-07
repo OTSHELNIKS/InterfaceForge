@@ -17,6 +17,7 @@ let sessions;
 for (let i = 0; i < 100; i++) {
   const results = await Promise.all(emails.map(login));
   if (results.every(x => x.status === 200)) { sessions = results.map(x => x.json()); break; }
+  if (i % 10 === 0) console.log('Login waiting:', results.map(r => `${r.status}: ${r.data}`).join('; '));
   await new Promise(resolve => setTimeout(resolve, 5000));
 }
 assert(sessions, 'temporary accounts sign in');
