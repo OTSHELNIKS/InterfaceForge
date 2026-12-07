@@ -39,27 +39,22 @@ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
     await page.keyboard.insertText(value);
     await page.waitForTimeout(500);
   }
-  async function state(label) { console.log(label + '\n' + await page.locator('body').ariaSnapshot()); }
   try {
     await page.goto('http://127.0.0.1:4173/#/account', { waitUntil: 'networkidle', timeout: 90000 });
     await page.waitForTimeout(1600);
-    await state('Account semantics');
     await text('Электронная почта', emails[0]);
     await text('Пароль', password);
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
     await page.getByText('Создайте профиль автора', { exact: true }).waitFor({ timeout: 30000 });
     console.log('PASS: signed in through Flutter Web');
     await page.waitForTimeout(1500);
-    await state('Profile semantics');
     await text('Адрес профиля', `test_${userId.replaceAll('-', '').slice(0, 16)}`);
     await text('Имя автора', 'Временный тест');
-    await state('Filled profile semantics');
     await page.getByRole('button', { name: 'Сохранить профиль' }).click();
     await page.getByText('Профиль сохранён и доступен всем.').waitFor();
     console.log('PASS: profile saved through UI');
     await page.getByRole('button', { name: 'Открыть студию автора →' }).click();
     await page.getByText('Новые обои', { exact: true }).waitFor();
-    await state('Studio semantics');
     await text('Название работы', 'Тест настоящей загрузки');
     await page.getByRole('button', { name: 'Создать черновик' }).click();
     await page.getByText('Черновик · Тест настоящей загрузки').waitFor();
@@ -88,7 +83,6 @@ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
     await page.getByText('В закрытой очереди').waitFor({ timeout: 30000 });
     console.log('PASS: submitted from UI');
   } catch (error) {
-    await state('Semantics on failure').catch(() => {});
     throw error;
   } finally {
     await browser.close();
