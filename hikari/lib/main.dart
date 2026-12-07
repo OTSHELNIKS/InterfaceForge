@@ -7,6 +7,7 @@ import 'package:hikari/app/app.dart';
 import 'package:hikari/app/providers.dart';
 import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/community/submission_repository.dart';
+import 'package:hikari/features/community/moderation_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,11 +34,13 @@ Future<void> main() async {
 
   CommunityRepository? community;
   SubmissionRepository? submissions;
+  ModerationRepository? moderation;
   try {
     await Supabase.initialize(url: communityUrl, publishableKey: communityPublishableKey,
       authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit));
     community = SupabaseCommunityRepository(Supabase.instance.client);
     submissions = SupabaseSubmissionRepository(Supabase.instance.client);
+    moderation = SupabaseModerationRepository(Supabase.instance.client);
   } catch (_) {
     // Каталог доступен даже при ошибке инициализации аккаунта.
   }
@@ -46,7 +49,8 @@ Future<void> main() async {
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs),
         communityRepositoryProvider.overrideWithValue(community),
-        submissionRepositoryProvider.overrideWithValue(submissions)],
+        submissionRepositoryProvider.overrideWithValue(submissions),
+        moderationRepositoryProvider.overrideWithValue(moderation)],
       child: const HikariApp(),
     ),
   );

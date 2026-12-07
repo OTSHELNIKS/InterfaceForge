@@ -176,8 +176,9 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             ],
           ])),
         const SizedBox(height: 18),
-        Text('Черновики обоев можно отправить в закрытую очередь. Проверка и публикация ещё разрабатываются; избранное пока хранится только в этом браузере.', style: AppText.body(13, color: muted)),
+        Text('Черновики обоев можно отправить в закрытую очередь. Предварительная проверка не публикует работу; избранное пока хранится только в этом браузере.', style: AppText.body(13, color: muted)),
         Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => context.go('/studio'), child: const Text('Открыть студию автора →'))),
+        if (repo?.userId != null) Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => context.go('/moderation'), child: const Text('Модерация →'))),
       ]),
     )));
   }

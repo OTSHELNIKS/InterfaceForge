@@ -12,6 +12,7 @@ import 'package:hikari/data/models/catalog_data.dart';
 import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/community/submission_repository.dart';
 import 'package:hikari/features/community/studio_page.dart';
+import 'package:hikari/features/community/moderation_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeCommunity implements CommunityRepository {
@@ -52,8 +53,21 @@ class FakeSubmissions implements SubmissionRepository {
   @override Future<void> cleanup(WallpaperSubmission submission) async { filePresent = false; }
 }
 
+class FakeModeration implements ModerationRepository {
+  bool allowed = true;
+  String? decision;
+  String? note;
+  final List<ReviewWork> works = <ReviewWork>[
+    const ReviewWork(id: 'other-work', authorId: 'other', title: 'Новая работа', description: 'Описание', author: 'Другой · @other', submittedAt: ''),
+  ];
+  @override Future<bool> isModerator() async => allowed;
+  @override Future<List<ReviewWork>> queue() async => List<ReviewWork>.of(works);
+  @override Future<Uint8List> download(ReviewWork work) async => Uint8List(0);
+  @override Future<void> review(ReviewWork work, String value, String reason) async { decision = value; note = reason; works.remove(work); }
+}
+
 void main() {
-  Future<FakeCommunity> launch(WidgetTester tester, Size size, {FakeSubmissions? submissions}) async {
+  Future<FakeCommunity> launch(WidgetTester tester, Size size, {FakeSubmissions? submissions, FakeModeration? moderation}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -68,6 +82,7 @@ void main() {
       catalogProvider.overrideWith((ref) async => catalog),
       communityRepositoryProvider.overrideWithValue(repo),
       submissionRepositoryProvider.overrideWithValue(submissions),
+      moderationRepositoryProvider.overrideWithValue(moderation),
       wallpaperPickerProvider.overrideWithValue(() async => PickedImage(Uint8List.fromList(<int>[0xff, 0xd8, 0xff, 0xd9]))),
     ], child: const HikariApp()));
     await tester.pumpAndSettle();
@@ -166,6 +181,51 @@ void main() {
     await tester.tap(find.text('Студия автора').last);
     await tester.pumpAndSettle();
     expect(find.text('Войдите и создайте профиль автора, чтобы отправить работу.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('moderator sees queue and must give a reason for rejection', (tester) async {
+    final reviews = FakeModeration();
+    final account = await launch(tester, const Size(1223, 844), moderation: reviews);
+    account.profile = const CreatorProfile(handle: 'moderator', displayName: 'Модератор', bio: '');
+    await account.signIn('mod@example.test', 'test-password');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Аккаунт').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Модерация →'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Модерация →'));
+    await tester.pumpAndSettle();
+    expect(find.text('Новая работа'), findsOneWidget);
+    await tester.ensureVisible(find.text('Отклонить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Отклонить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Отклонить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Укажите причину'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Причина отклонения'), 'Нет подтверждения прав');
+    await tester.tap(find.widgetWithText(FilledButton, 'Отклонить'));
+    await tester.pumpAndSettle();
+    expect(reviews.decision, 'rejected');
+    expect(reviews.note, 'Нет подтверждения прав');
+    expect(find.text('Нет работ, ожидающих проверки.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('non-moderator is denied access to the review page', (tester) async {
+    final reviews = FakeModeration()..allowed = false;
+    final account = await launch(tester, const Size(1223, 844), moderation: reviews);
+    await account.signIn('author@example.test', 'test-password');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Аккаунт').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Модерация →'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Модерация →'));
+    await tester.pumpAndSettle();
+    expect(find.text('У этого аккаунта нет доступа к модерации.'), findsOneWidget);
+    expect(find.text('Новая работа'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

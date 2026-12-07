@@ -164,7 +164,7 @@ class _StudioPageState extends ConsumerState<StudioPage> {
     if (!_rights || _busy) return;
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('Отправить работу?'),
-      content: const Text('После отправки изменить файл и отменить заявку нельзя. Инструменты проверки и публикации ещё разрабатываются; пока работа останется закрытой.'),
+      content: const Text('После отправки изменить файл и отменить заявку нельзя. Даже после предварительного одобрения работа останется закрытой: публикация ещё не включена.'),
       actions: <Widget>[
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Назад')),
         FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Отправить')),
@@ -199,13 +199,15 @@ class _StudioPageState extends ConsumerState<StudioPage> {
     final drafts = _works.where((work) => work.status == 'draft').toList();
     final pending = _works.where((work) => work.status == 'pending').toList();
     final cancelled = _works.where((work) => work.status == 'cancelled').toList();
+    final approved = _works.where((work) => work.status == 'approved_private').toList();
+    final rejected = _works.where((work) => work.status == 'rejected').toList();
     return PageFrame(child: Align(alignment: Alignment.topLeft, child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 720),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
         sectionTitle('Студия автора', eyebrow: 'Hikari · Сообщество', description: 'Черновики и отправка обоев на проверку.'),
         const SizedBox(height: 18),
         Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(12)),
-          child: Text('Тестовый этап: файлы и заявки закрыты от других пользователей. Инструменты проверки и публикация ещё не готовы — отправленные работы пока не появятся в каталоге.', style: AppText.body(13, color: ink))),
+          child: Text('Тестовый этап: файлы и заявки закрыты от других пользователей. Модераторы могут проверить заявки; предварительное одобрение не публикует работу.', style: AppText.body(13, color: ink))),
         const SizedBox(height: 22),
         if (account == null || repo == null) Text('Сервис сообщества сейчас недоступен.', style: AppText.body(14, color: muted))
         else if (account.userId == null) ...<Widget>[
@@ -225,6 +227,19 @@ class _StudioPageState extends ConsumerState<StudioPage> {
             const SizedBox(height: 12),
             if (pending.isEmpty) Text('Пока нет отправленных работ.', style: AppText.body(14, color: muted)),
             for (final work in pending) _workTile(work, 'В закрытой очереди'),
+            if (approved.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 24),
+              Text('Предварительно одобрены', style: AppText.display(22, color: ink)),
+              const Text('Работы остаются закрытыми и не опубликованы.'),
+              for (final work in approved) _workTile(work, 'Не опубликовано'),
+            ],
+            if (rejected.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 24),
+              Text('Отклонены', style: AppText.display(22, color: ink)),
+              for (final work in rejected) ...<Widget>[
+                _workTile(work, 'Причина: ${work.moderationNote}', trailing: TextButton(onPressed: _busy ? null : () => _run((repo) => repo.cleanup(work), success: 'Файл удалён или уже отсутствует.'), child: const Text('Удалить файл'))),
+              ],
+            ],
             if (cancelled.isNotEmpty) ...<Widget>[
               const SizedBox(height: 24),
               Text('Отменённые', style: AppText.display(22, color: ink)),
