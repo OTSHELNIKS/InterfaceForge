@@ -62,7 +62,7 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
     if (_busy || repo == null || id == null) return;
     final accept = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('Непроверенный файл'),
-      content: const Text('Это оригинал, загруженный пользователем. Он не проверен и может быть опасен. Открывайте его только в изолированной среде. Продолжить скачивание?'),
+      content: const Text('Это непроверенный оригинал: открывайте его только в изолированной среде. Копия и CDN-кэш могут сохраниться после отзыва доступа. Продолжить скачивание?'),
       actions: <Widget>[
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Назад')),
         FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Скачать')),

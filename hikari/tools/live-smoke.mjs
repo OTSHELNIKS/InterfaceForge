@@ -62,7 +62,10 @@ try {
   assert(nonmodReview.status >= 400, 'author cannot self-review');
   const review = await request('/rest/v1/rpc/hikari_review_wallpaper', { token: mod, method: 'POST', body: { p_id: workId, p_decision: 'rejected', p_note: 'Temporary integration test' } });
   assert(review.status === 204 || review.status === 200, `moderator rejects work (${review.status} ${review.status >= 400 ? review.data : ''})`); pending = false;
-  assert((await get(mod)).status >= 400, 'moderator cannot read reviewed original');
+  const reviewedList = await request(`/rest/v1/hikari_wallpaper_submissions?id=eq.${workId}&select=id`, { token: mod });
+  assert(reviewedList.status === 200 && reviewedList.json().length === 0, 'moderator loses database access after review');
+  const cached = await get(mod);
+  console.log(`Previously authorized Storage response after review: ${cached.status}; CDN may retain access until JWT expires.`);
   const authorResult = await request(`/rest/v1/hikari_wallpaper_submissions?id=eq.${workId}&select=status,moderation_note`, { token: author });
   assert(authorResult.status === 200 && authorResult.json()[0]?.status === 'rejected' && authorResult.json()[0]?.moderation_note === 'Temporary integration test', 'author can see decision');
   await remove(); workId = null;

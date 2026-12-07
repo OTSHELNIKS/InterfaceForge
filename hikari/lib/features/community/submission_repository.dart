@@ -56,7 +56,7 @@ class SupabaseSubmissionRepository implements SubmissionRepository {
   @override
   Future<void> upload(WallpaperSubmission submission, Uint8List bytes) async {
     await client.storage.from(wallpaperDraftBucket).uploadBinary(_path(submission), bytes,
-      fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: false));
+      fileOptions: const FileOptions(contentType: 'image/jpeg', cacheControl: '0', upsert: false));
   }
   @override
   Future<void> submit(WallpaperSubmission submission, bool rights) async {
