@@ -1,7 +1,9 @@
-// Temporary test credentials are generated on the runner and never committed.
+// Manual test: point HIKARI_TEST_AUTH_FILE at an external JSON file containing
+// {"password": "...", "emails": ["author@example.com", "moderator@example.com"]}.
+// Use only isolated temporary accounts and remove them and test records afterward.
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-const { password, emails } = JSON.parse(await readFile('/tmp/hikari-test-auth.json', 'utf8'));
+const { password, emails } = JSON.parse(await readFile(process.env.HIKARI_TEST_AUTH_FILE ?? '/tmp/hikari-test-auth.json', 'utf8'));
 const url = 'https://tscnzofjqmkserxjyrut.supabase.co';
 const api = 'sb_publishable_0631XUxOtlcgb-cBwqwrhw_D5VBGhW9';
 const base = { apikey: api, 'Content-Type': 'application/json' };
@@ -12,7 +14,7 @@ async function request(path, { token, method = 'GET', body, headers = {}, binary
 }
 function assert(ok, label) { if (!ok) throw Error(label); console.log('PASS', label); }
 async function login(email) { return request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } }); }
-console.log('Waiting for administrator to seed two isolated temporary test accounts.');
+console.log('Waiting for the isolated temporary accounts to become available.');
 let sessions;
 for (let i = 0; i < 100; i++) {
   const results = await Promise.all(emails.map(login));
