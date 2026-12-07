@@ -1,3 +1,4 @@
+// Temporary test credentials are generated on the runner and never committed.
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const { password, emails } = JSON.parse(await readFile('/tmp/hikari-test-auth.json', 'utf8'));
