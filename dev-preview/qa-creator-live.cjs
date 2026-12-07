@@ -35,7 +35,9 @@ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
   async function text(name, value) {
     const input = page.getByRole('textbox', { name });
     await input.click();
+    await page.waitForTimeout(500);
     await page.keyboard.insertText(value);
+    await page.waitForTimeout(500);
   }
   async function state(label) { console.log(label + '\n' + await page.locator('body').ariaSnapshot()); }
   try {
@@ -47,9 +49,11 @@ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
     await page.getByText('Создайте профиль автора', { exact: true }).waitFor({ timeout: 30000 });
     console.log('PASS: signed in through Flutter Web');
+    await page.waitForTimeout(1500);
     await state('Profile semantics');
     await text('Адрес профиля', `test_${userId.replaceAll('-', '').slice(0, 16)}`);
     await text('Имя автора', 'Временный тест');
+    await state('Filled profile semantics');
     await page.getByRole('button', { name: 'Сохранить профиль' }).click();
     await page.getByText('Профиль сохранён и доступен всем.').waitFor();
     console.log('PASS: profile saved through UI');
