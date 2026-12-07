@@ -1,0 +1,101 @@
+// Manually provision two isolated, temporary accounts before running this test.
+// Credentials belong in an external JSON file, never in the repository.
+const { chromium } = require('/tmp/hikari-qa/node_modules/playwright');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const assert = require('node:assert/strict');
+const { password, emails } = JSON.parse(fs.readFileSync(process.env.HIKARI_TEST_AUTH_FILE || '/tmp/hikari-test-auth.json', 'utf8'));
+const api = 'sb_publishable_0631XUxOtlcgb-cBwqwrhw_D5VBGhW9';
+const endpoint = 'https://tscnzofjqmkserxjyrut.supabase.co';
+const headers = { apikey: api, 'Content-Type': 'application/json' };
+async function request(path, { token, method = 'GET', body, binary = false } = {}) {
+  const r = await fetch(endpoint + path, { method, headers: { ...headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return { status: r.status, data: binary ? Buffer.from(await r.arrayBuffer()) : await r.text() };
+}
+async function signIn(email) {
+  return request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+}
+async function waitForAccounts() {
+  for (let i = 0; i < 100; i++) {
+    const r = await Promise.all(emails.map(signIn));
+    if (r.every(item => item.status === 200)) return r.map(item => JSON.parse(item.data));
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  throw Error('Timed out waiting for temporary accounts');
+}
+const digest = b => crypto.createHash('sha256').update(b).digest('hex');
+(async () => {
+  const sessions = await waitForAccounts();
+  const [author, moderator] = sessions; const userId = author.user.id;
+  const auth = author.access_token, mod = moderator.access_token;
+  console.log('PASS: temporary users signed in via Auth API');
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1223, height: 900 }, acceptDownloads: true });
+  page.setDefaultTimeout(30000);
+  async function text(name, value) {
+    const input = page.getByRole('textbox', { name });
+    await input.click();
+    await page.keyboard.insertText(value);
+  }
+  async function state(label) { console.log(label + '\n' + await page.locator('body').ariaSnapshot()); }
+  try {
+    await page.goto('http://127.0.0.1:4173/#/account', { waitUntil: 'networkidle', timeout: 90000 });
+    await page.waitForTimeout(1600);
+    await state('Account semantics');
+    await text('Электронная почта', emails[0]);
+    await text('Пароль', password);
+    await page.getByRole('button', { name: 'Войти', exact: true }).click();
+    await page.getByText('Создайте профиль автора', { exact: true }).waitFor({ timeout: 30000 });
+    console.log('PASS: signed in through Flutter Web');
+    await state('Profile semantics');
+    await text('Адрес профиля', `test_${userId.replaceAll('-', '').slice(0, 16)}`);
+    await text('Имя автора', 'Временный тест');
+    await page.getByRole('button', { name: 'Сохранить профиль' }).click();
+    await page.getByText('Профиль сохранён и доступен всем.').waitFor();
+    console.log('PASS: profile saved through UI');
+    await page.getByRole('button', { name: 'Открыть студию автора →' }).click();
+    await page.getByText('Новые обои', { exact: true }).waitFor();
+    await state('Studio semantics');
+    await text('Название работы', 'Тест настоящей загрузки');
+    await page.getByRole('button', { name: 'Создать черновик' }).click();
+    await page.getByText('Черновик · Тест настоящей загрузки').waitFor();
+    console.log('PASS: draft created via UI');
+    const invalid = { name: 'invalid.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a jpeg') };
+    let chooser = page.waitForEvent('filechooser', { timeout: 15000 });
+    await page.getByRole('button', { name: 'Выбрать и загрузить JPEG' }).click();
+    await (await chooser).setFiles(invalid);
+    await page.getByText('Выберите файл JPEG.').waitFor();
+    console.log('PASS: invalid JPEG signature rejected');
+    chooser = page.waitForEvent('filechooser', { timeout: 15000 });
+    await page.getByRole('button', { name: 'Выбрать и загрузить JPEG' }).click();
+    await (await chooser).setFiles('hikari/assets/design/work-01.jpg');
+    await page.getByText('Файл загружен в закрытое хранилище.').waitFor({ timeout: 45000 });
+    console.log('PASS: JPEG chosen through browser file picker and uploaded');
+    const rows = await request(`/rest/v1/hikari_wallpaper_submissions?author_id=eq.${userId}&select=id,status`, { token: auth });
+    assert.equal(rows.status, 200); const work = JSON.parse(rows.data).find(w => w.status === 'draft'); assert.ok(work);
+    const path = `${userId}/${work.id}/original.jpg`;
+    const downloaded = await request(`/storage/v1/object/authenticated/hikari-wallpaper-drafts/${path}`, { token: auth, binary: true });
+    assert.equal(downloaded.status, 200); assert.equal(digest(downloaded.data), digest(fs.readFileSync('hikari/assets/design/work-01.jpg')));
+    console.log('PASS: uploaded bytes match original');
+    const checkbox = page.getByRole('checkbox', { name: /Подтверждаю/ });
+    await checkbox.click();
+    await page.getByRole('button', { name: 'Отправить на проверку' }).click();
+    await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+    await page.getByText('В закрытой очереди').waitFor({ timeout: 30000 });
+    console.log('PASS: submitted from UI');
+  } catch (error) {
+    await state('Semantics on failure').catch(() => {});
+    throw error;
+  } finally {
+    await browser.close();
+    const rows = await request(`/rest/v1/hikari_wallpaper_submissions?author_id=eq.${userId}&select=id,status`, { token: auth });
+    if (rows.status === 200) {
+      for (const work of JSON.parse(rows.data)) {
+        if (work.status === 'draft') await request('/rest/v1/rpc/hikari_cancel_wallpaper_draft', { token: auth, method: 'POST', body: { p_id: work.id } });
+        if (work.status === 'pending') await request('/rest/v1/rpc/hikari_review_wallpaper', { token: mod, method: 'POST', body: { p_id: work.id, p_decision: 'rejected', p_note: 'Browser test cleanup' } });
+        const remove = await request('/storage/v1/object/hikari-wallpaper-drafts', { token: auth, method: 'DELETE', body: { prefixes: [`${userId}/${work.id}/original.jpg`] } });
+        console.log(`Cleanup Storage HTTP ${remove.status}`);
+      }
+    }
+  }
+})().catch(error => { console.error(error.message); process.exitCode = 1; });
