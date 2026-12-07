@@ -78,3 +78,5 @@ try {
   }
 }
 console.log('Integration checks complete; remove temporary accounts and audit entries.');
+
+// Temporary accounts use the default GoTrue instance.
