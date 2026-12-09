@@ -30,11 +30,13 @@ const crypto = require('node:crypto');
     Buffer.from(JSON.stringify({ sub: '00000000-0000-4000-8000-000000000001', exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })).toString('base64url'),
     'test-signature',
   ].join('.');
-  await callbackPage.route('**/auth/v1/user', route => route.fulfill({
+  callbackPage.on('console', m => { if (m.type() === 'error') console.log('callback browser error:', m.text()); });
+  callbackPage.on('requestfailed', r => console.log('callback request failed:', new URL(r.url()).pathname, r.failure()?.errorText));
+  await callbackPage.route('**/auth/v1/user', route => { console.log('mock auth user:', route.request().method()); return route.fulfill({
     status: 200, contentType: 'application/json',
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*' },
     body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'fake@example.test', created_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} }),
-  }));
+  }); });
   const callbackFragment = new URLSearchParams({ access_token: jwt, refresh_token: 'test-refresh', expires_in: '3600', token_type: 'bearer', type: 'signup' });
   await callbackPage.goto(url + '#' + callbackFragment, { waitUntil: 'networkidle', timeout: 90000 });
   await callbackPage.waitForTimeout(1600);
