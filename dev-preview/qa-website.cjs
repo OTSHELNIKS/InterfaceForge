@@ -32,13 +32,14 @@ const crypto = require('node:crypto');
   ].join('.');
   await callbackPage.route('**/auth/v1/user', route => route.fulfill({
     status: 200, contentType: 'application/json',
+    headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*' },
     body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'fake@example.test', created_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} }),
   }));
   const callbackFragment = new URLSearchParams({ access_token: jwt, refresh_token: 'test-refresh', expires_in: '3600', token_type: 'bearer', type: 'signup' });
   await callbackPage.goto(url + '#' + callbackFragment, { waitUntil: 'networkidle', timeout: 90000 });
   await callbackPage.waitForTimeout(1600);
   const callbackTree = await callbackPage.locator('body').ariaSnapshot();
-  assert(callbackTree.includes('Почта подтверждена. Вы вошли в аккаунт.'), 'valid auth callback did not reach the account');
+  assert(callbackTree.includes('Почта подтверждена. Вы вошли в аккаунт.'), 'valid auth callback did not reach the account: ' + callbackTree);
   assert(!callbackPage.url().includes('access_token') && !callbackPage.url().includes('refresh_token'), 'session tokens remained in URL');
   await callbackPage.close();
   // Expired/invalid auth fragments must not become Flutter routes or expose tokens.
