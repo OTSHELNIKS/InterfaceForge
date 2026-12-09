@@ -6,8 +6,12 @@ import 'package:hikari/features/community/account_page.dart';
 import 'package:hikari/features/community/studio_page.dart';
 import 'package:hikari/features/community/moderation_page.dart';
 
+final authCallbackStatusProvider = Provider<String?>((ref) => null);
+
 final routerProvider = Provider<GoRouter>((ref) => GoRouter(
-  initialLocation: '/home',
+  initialLocation: ref.read(authCallbackStatusProvider) == null
+      ? '/home' : '/account',
+  overridePlatformDefaultLocation: ref.read(authCallbackStatusProvider) != null,
   routes: <RouteBase>[
     ShellRoute(
       builder: (context, state, child) => WebsiteShell(location: state.uri.path, child: child),

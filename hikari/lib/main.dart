@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hikari/app/app.dart';
 import 'package:hikari/app/providers.dart';
+import 'package:hikari/app/router.dart';
+import 'package:hikari/features/community/auth_callback_stub.dart'
+    if (dart.library.js_interop) 'package:hikari/features/community/auth_callback_web.dart';
 import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/community/submission_repository.dart';
 import 'package:hikari/features/community/moderation_repository.dart';
@@ -12,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
+  final callback = takeWebAuthCallback();
   WidgetsFlutterBinding.ensureInitialized();
 
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -32,22 +36,34 @@ Future<void> main() async {
     await prefs.setString('hikari.themeMode', 'light');
   }
 
+  String? callbackStatus;
   CommunityRepository? community;
   SubmissionRepository? submissions;
   ModerationRepository? moderation;
   try {
     await Supabase.initialize(url: communityUrl, publishableKey: communityPublishableKey,
-      authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit));
+      authOptions: FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit,
+        detectSessionInUri: !kIsWeb));
+    if (callback != null) {
+      try {
+        final result = await Supabase.instance.client.auth.getSessionFromUrl(callback);
+        callbackStatus = result.session != null ? 'success' : 'failure';
+      } catch (_) {
+        callbackStatus = 'failure';
+      }
+    }
     community = SupabaseCommunityRepository(Supabase.instance.client);
     submissions = SupabaseSubmissionRepository(Supabase.instance.client);
     moderation = SupabaseModerationRepository(Supabase.instance.client);
   } catch (_) {
+    if (callback != null) callbackStatus = 'failure';
     // Каталог доступен даже при ошибке инициализации аккаунта.
   }
 
   runApp(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs),
+        authCallbackStatusProvider.overrideWithValue(callbackStatus),
         communityRepositoryProvider.overrideWithValue(community),
         submissionRepositoryProvider.overrideWithValue(submissions),
         moderationRepositoryProvider.overrideWithValue(moderation)],

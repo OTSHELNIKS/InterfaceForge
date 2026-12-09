@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hikari/core/theme/app_text.dart';
+import 'package:hikari/app/router.dart';
 import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/website/website.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -51,6 +52,12 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   void initState() {
     super.initState();
     final repo = ref.read(communityRepositoryProvider);
+    final callbackStatus = ref.read(authCallbackStatusProvider);
+    if (callbackStatus == 'success') {
+      _notice = 'Почта подтверждена. Вы вошли в аккаунт.';
+    } else if (callbackStatus == 'failure') {
+      _error = 'Не удалось обработать ссылку. Она могла устареть или уже быть использована. Попробуйте войти.';
+    }
     _loadedUser = repo?.userId;
     _subscription = repo?.authChanges.listen((_) {
       if (mounted && repo.userId != _loadedUser) _refreshProfile();

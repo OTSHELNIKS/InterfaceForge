@@ -23,8 +23,32 @@ const crypto = require('node:crypto');
     await sharp(buf).jpeg({ quality: 82 }).toFile('design/qa/' + file);
   }
   fs.mkdirSync('design/qa', { recursive: true });
-  await route('/home');
+  // Exercise a successful implicit callback without sending real mail or using real accounts.
+  const callbackPage = await browser.newPage({ viewport: { width: 1223, height: 900 } });
+  const jwt = [
+    Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
+    Buffer.from(JSON.stringify({ sub: '00000000-0000-4000-8000-000000000001', exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })).toString('base64url'),
+    'test-signature',
+  ].join('.');
+  await callbackPage.route('**/auth/v1/user', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'fake@example.test', created_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} }),
+  }));
+  const callbackFragment = new URLSearchParams({ access_token: jwt, refresh_token: 'test-refresh', expires_in: '3600', token_type: 'bearer', type: 'signup' });
+  await callbackPage.goto(url + '#' + callbackFragment, { waitUntil: 'networkidle', timeout: 90000 });
+  await callbackPage.waitForTimeout(1600);
+  const callbackTree = await callbackPage.locator('body').ariaSnapshot();
+  assert(callbackTree.includes('Почта подтверждена. Вы вошли в аккаунт.'), 'valid auth callback did not reach the account');
+  assert(!callbackPage.url().includes('access_token') && !callbackPage.url().includes('refresh_token'), 'session tokens remained in URL');
+  await callbackPage.close();
+  // Expired/invalid auth fragments must not become Flutter routes or expose tokens.
+  await page.goto(url + '#error=access_denied&error_code=otp_expired&error_description=Expired', { waitUntil: 'networkidle', timeout: 90000 });
+  await page.waitForTimeout(1600);
   let tree = await aria();
+  assert(tree.includes('Не удалось обработать ссылку') && tree.includes('Аккаунт'), 'auth callback error was not handled');
+  assert(!page.url().includes('error_description') && !page.url().includes('access_token'), 'auth callback leaked in URL');
+  await route('/home');
+  tree = await aria();
   assert(tree.includes('Красота') && tree.includes('Коллекции'), 'home content missing');
   await shot('website-desktop-home.jpg', 1223, 900);
   await page.getByRole('button', { name: 'Свернуть меню' }).click();
