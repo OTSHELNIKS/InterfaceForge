@@ -31,8 +31,9 @@ const crypto = require('node:crypto');
     'test-signature',
   ].join('.');
   callbackPage.on('console', m => { if (m.type() === 'error') console.log('callback browser error:', m.text()); });
+  callbackPage.on('response', r => { if (r.status() >= 400) console.log('callback response:', r.status(), new URL(r.url()).pathname); });
   callbackPage.on('requestfailed', r => console.log('callback request failed:', new URL(r.url()).pathname, r.failure()?.errorText));
-  await callbackPage.route('**/auth/v1/user', route => { console.log('mock auth user:', route.request().method()); return route.fulfill({
+  await callbackPage.route('**/auth/v1/user**', route => { console.log('mock auth user:', route.request().method()); return route.fulfill({
     status: 200, contentType: 'application/json',
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*' },
     body: JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'fake@example.test', created_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {} }),
