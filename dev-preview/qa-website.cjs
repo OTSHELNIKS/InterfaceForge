@@ -44,6 +44,9 @@ const crypto = require('node:crypto');
   const callbackTree = await callbackPage.locator('body').ariaSnapshot();
   assert(callbackTree.includes('Почта подтверждена. Вы вошли в аккаунт.'), 'valid auth callback did not reach the account: ' + callbackTree);
   assert(!callbackPage.url().includes('access_token') && !callbackPage.url().includes('refresh_token'), 'session tokens remained in URL');
+  await callbackPage.reload({ waitUntil: 'networkidle', timeout: 90000 });
+  await callbackPage.waitForTimeout(1600);
+  assert((await callbackPage.locator('body').ariaSnapshot()).includes('fake@example.test'), 'callback session did not survive reload');
   await callbackPage.close();
   // Expired/invalid auth fragments must not become Flutter routes or expose tokens.
   await page.goto(url + '#error=access_denied&error_code=otp_expired&error_description=Expired', { waitUntil: 'networkidle', timeout: 90000 });

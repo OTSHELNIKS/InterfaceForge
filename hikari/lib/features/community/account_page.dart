@@ -53,7 +53,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     super.initState();
     final repo = ref.read(communityRepositoryProvider);
     final callbackStatus = ref.read(authCallbackStatusProvider);
-    if (callbackStatus == 'success') {
+    if (callbackStatus == 'success' && repo?.userId != null) {
       _notice = 'Почта подтверждена. Вы вошли в аккаунт.';
     } else if (callbackStatus == 'failure') {
       _error = 'Не удалось обработать ссылку. Она могла устареть или уже быть использована. Попробуйте войти.';
