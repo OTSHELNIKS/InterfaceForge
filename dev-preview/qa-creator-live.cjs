@@ -47,9 +47,10 @@ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
     await page.getByText('Неверная почта или пароль.').waitFor();
     console.log('PASS: incorrect password is rejected');
-    await page.getByRole('textbox', { name: 'Пароль' }).click();
-    await page.keyboard.press('Control+A');
-    await page.keyboard.insertText(password);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(1600);
+    await text('Электронная почта', emails[0]);
+    await text('Пароль', password);
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
     await page.getByText('Создайте профиль автора', { exact: true }).waitFor({ timeout: 30000 });
     console.log('PASS: signed in through Flutter Web');
@@ -122,7 +123,7 @@ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
     console.log('PASS: mobile login, profile and studio');
     await mobile.close();
   } catch (error) {
-    console.error('Browser semantics:', await page.locator('body').ariaSnapshot().catch(() => 'unavailable'));
+    console.error('Browser journey failed; sensitive input values are not logged.');
     throw error;
   } finally {
     await browser.close();
