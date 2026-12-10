@@ -1,3 +1,4 @@
+// Re-run the full journey after the responsive account and dialog fixes.
 // Manually provision two isolated, temporary accounts before running this test.
 // Credentials belong in an external JSON file, never in the repository.
 const { chromium } = require('/tmp/hikari-qa/node_modules/playwright');

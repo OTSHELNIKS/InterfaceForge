@@ -168,7 +168,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(send);
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(AlertDialog)).width, lessThanOrEqualTo(560));
+    expect(tester.widget<AlertDialog>(find.byType(AlertDialog)).constraints?.maxWidth, 560);
     await tester.tap(find.widgetWithText(FilledButton, 'Отправить'));
     await tester.pumpAndSettle();
     expect(uploads.rightsSent, isTrue);
