@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hikari/core/theme/app_text.dart';
 import 'package:hikari/app/router.dart';
 import 'package:hikari/features/community/community_repository.dart';
+import 'package:hikari/features/community/moderation_repository.dart';
 import 'package:hikari/features/website/website.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -46,6 +47,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   bool _busy = false;
   bool _loadingProfile = false;
   bool _profileLoadFailed = false;
+  bool _isModerator = false;
+  bool _moderatorCheckFailed = false;
   int _generation = 0;
 
   @override
@@ -70,11 +73,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final id = repo?.userId;
     _loadedUser = id;
     final generation = ++_generation;
+    _isModerator = false;
+    _moderatorCheckFailed = false;
     if (id == null || repo == null) {
       if (mounted) setState(() { _profile = null; _loadingProfile = false; _profileLoadFailed = false; _handle.clear(); _name.clear(); _bio.clear(); });
       return;
     }
     if (mounted) setState(() { _loadingProfile = true; _profileLoadFailed = false; });
+    unawaited(_checkModerator(id, generation));
     try {
       final profile = await repo.loadProfile();
       if (!mounted || generation != _generation || repo.userId != id) return;
@@ -88,6 +94,20 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     } catch (_) {
       if (!mounted || generation != _generation) return;
       setState(() { _loadingProfile = false; _profileLoadFailed = true; });
+    }
+  }
+
+  Future<void> _checkModerator(String id, int generation) async {
+    final moderation = ref.read(moderationRepositoryProvider);
+    if (moderation == null) return;
+    try {
+      final allowed = await moderation.isModerator();
+      if (!mounted || generation != _generation || ref.read(communityRepositoryProvider)?.userId != id) return;
+      setState(() => _isModerator = allowed);
+    } catch (_) {
+      if (!mounted || generation != _generation || ref.read(communityRepositoryProvider)?.userId != id) return;
+      // A temporary network error must not prevent a moderator from retrying.
+      setState(() => _moderatorCheckFailed = true);
     }
   }
 
@@ -185,7 +205,9 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         const SizedBox(height: 18),
         Text('Черновики обоев можно отправить в закрытую очередь. Предварительная проверка не публикует работу; избранное пока хранится только в этом браузере.', style: AppText.body(13, color: muted)),
         Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => context.go('/studio'), child: const Text('Открыть студию автора →'))),
-        if (repo?.userId != null) Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => context.go('/moderation'), child: const Text('Модерация →'))),
+        if (repo?.userId != null && (_isModerator || _moderatorCheckFailed))
+          Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => context.go('/moderation'),
+            child: Text(_isModerator ? 'Модерация →' : 'Проверить доступ к модерации →'))),
       ]),
     )));
   }
