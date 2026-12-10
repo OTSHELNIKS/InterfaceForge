@@ -261,10 +261,10 @@ class SiteFooter extends StatelessWidget {
   );
 }
 
-Widget sectionTitle(String title, {String? eyebrow, String? description}) => Column(
+Widget sectionTitle(String title, {String? eyebrow, String? description, bool uppercaseEyebrow = true}) => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: <Widget>[
-    if (eyebrow != null) ...<Widget>[Text(eyebrow.toUpperCase(), style: AppText.label(10, color: red)), const SizedBox(height: 10)],
+    if (eyebrow != null) ...<Widget>[Text(uppercaseEyebrow ? eyebrow.toUpperCase() : eyebrow, style: AppText.label(10, color: red)), const SizedBox(height: 10)],
     Text(title, style: AppText.display(32, color: ink, height: 1.15)),
     if (description != null) ...<Widget>[const SizedBox(height: 8), Text(description, style: AppText.body(14, color: muted))],
   ],

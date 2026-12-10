@@ -239,7 +239,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     const SizedBox(height: 8),
     Text('Эти данные будут видны всем. Не указывайте личную информацию, которую не хотите публиковать.', style: AppText.body(13, color: muted)),
     const SizedBox(height: 16),
-    TextFormField(controller: _handle, enabled: !_busy, maxLength: 24, decoration: const InputDecoration(labelText: 'Адрес профиля', helperText: '3–24 символа: латинские буквы, цифры и _'),
+    TextFormField(controller: _handle, enabled: !_busy, maxLength: 24, decoration: const InputDecoration(labelText: 'Адрес профиля', helperText: '3–24 символа: латинские буквы, цифры и _', helperMaxLines: 3),
       validator: (value) => !RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(value?.trim() ?? '') ? 'Используйте строчные латинские буквы, цифры и _' : null),
     const SizedBox(height: 10),
     TextFormField(controller: _name, enabled: !_busy, maxLength: 80, decoration: const InputDecoration(labelText: 'Имя автора'),
@@ -267,7 +267,7 @@ class PublicCreatorPage extends ConsumerWidget {
         final profile = snapshot.data;
         if (profile == null) return sectionTitle('Автор не найден', description: 'Проверьте адрес профиля.');
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-          sectionTitle(profile.displayName, eyebrow: 'Автор · @${profile.handle}'),
+          sectionTitle(profile.displayName, eyebrow: 'АВТОР · @${profile.handle}', uppercaseEyebrow: false),
           if (profile.bio.isNotEmpty) ...<Widget>[const SizedBox(height: 18), Text(profile.bio, style: AppText.body(15, color: ink))],
           const SizedBox(height: 28),
           Text('Публикации авторов появятся здесь после запуска загрузки и модерации.', style: AppText.body(14, color: muted)),

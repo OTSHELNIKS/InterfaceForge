@@ -119,6 +119,7 @@ void main() {
     await tester.tap(find.text('Посмотреть публичный профиль →'));
     await tester.pumpAndSettle();
     expect(find.text('Автор'), findsOneWidget);
+    expect(find.text('АВТОР · @hikari_author'), findsOneWidget);
     expect(find.text('Привет!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -167,6 +168,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(send);
     await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(AlertDialog)).width, lessThanOrEqualTo(560));
     await tester.tap(find.widgetWithText(FilledButton, 'Отправить'));
     await tester.pumpAndSettle();
     expect(uploads.rightsSent, isTrue);

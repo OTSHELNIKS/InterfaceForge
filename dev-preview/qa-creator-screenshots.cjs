@@ -114,7 +114,7 @@ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
     chooser = page.waitForEvent('filechooser', { timeout: 15000 });
     await page.getByRole('button', { name: 'Выбрать и загрузить JPEG' }).click();
     await (await chooser).setFiles('hikari/assets/design/work-01.jpg');
-    await page.getByText('Если файл выбран, он сохранён в закрытом хранилище.').waitFor({ timeout: 45000 });
+    await page.getByText('Файл загружен в закрытое хранилище.').first().waitFor({ timeout: 45000 });
     await shot(page, 'file-uploaded');
     console.log('PASS: JPEG chosen through browser file picker and uploaded');
     const rows = await request(`/rest/v1/hikari_wallpaper_submissions?author_id=eq.${userId}&select=id,status`, { token: auth });

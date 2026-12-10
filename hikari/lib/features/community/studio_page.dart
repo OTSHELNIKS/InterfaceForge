@@ -152,17 +152,23 @@ class _StudioPageState extends ConsumerState<StudioPage> {
 
   Future<void> _upload(WallpaperSubmission work) async {
     final ownerId = ref.read(communityRepositoryProvider)?.userId;
+    var uploaded = false;
     await _run((repo) async {
       if (await repo.hasFile(work)) throw const FormatException('already_uploaded');
       final picked = await ref.read(wallpaperPickerProvider)();
       if (picked == null || !mounted || ref.read(communityRepositoryProvider)?.userId != ownerId) return;
       await repo.upload(work, picked.bytes);
-    }, success: 'Если файл выбран, он сохранён в закрытом хранилище.');
+      uploaded = true;
+    });
+    if (mounted && uploaded && _error == null && ref.read(communityRepositoryProvider)?.userId == ownerId) {
+      setState(() => _notice = 'Файл загружен в закрытое хранилище.');
+    }
   }
 
   Future<void> _submit(WallpaperSubmission work) async {
     if (!_rights || _busy) return;
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 560),
       title: const Text('Отправить работу?'),
       content: const Text('После отправки изменить файл и отменить заявку нельзя. Даже после предварительного одобрения работа останется закрытой: публикация ещё не включена.'),
       actions: <Widget>[
@@ -177,6 +183,7 @@ class _StudioPageState extends ConsumerState<StudioPage> {
 
   Future<void> _cancel(WallpaperSubmission work) async {
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 560),
       title: const Text('Отменить черновик?'),
       content: const Text('Черновик будет отменён, а загруженный файл удалён. Если удаление не удастся, его можно повторить.'),
       actions: <Widget>[
