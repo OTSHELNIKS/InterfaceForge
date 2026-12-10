@@ -79,3 +79,11 @@
     font-size: 16px;
   }
 }
+
+.prices { padding-bottom: 72px; }
+.price-list { border-top: 1px solid var(--line); margin-top: 24px; }
+.price-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.price-row h3 { margin: 0; font: 600 14px/1.35 var(--font-body); }
+.price-row strong { font: 700 21px/1 var(--font-head); color: var(--orange); white-space: nowrap; }
+.price-row p { grid-column: 1 / -1; margin: 0; font-size: 11px; color: var(--muted); }
+.prices-note { font-size: 11px; color: var(--muted); }
