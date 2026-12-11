@@ -11,6 +11,7 @@ import 'package:hikari/features/community/auth_callback_stub.dart'
 import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/community/submission_repository.dart';
 import 'package:hikari/features/community/moderation_repository.dart';
+import 'package:hikari/features/community/publication_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,6 +41,7 @@ Future<void> main() async {
   CommunityRepository? community;
   SubmissionRepository? submissions;
   ModerationRepository? moderation;
+  PublicationRepository? publications;
   try {
     await Supabase.initialize(url: communityUrl, publishableKey: communityPublishableKey,
       authOptions: FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit,
@@ -55,6 +57,10 @@ Future<void> main() async {
     community = SupabaseCommunityRepository(Supabase.instance.client);
     submissions = SupabaseSubmissionRepository(Supabase.instance.client);
     moderation = SupabaseModerationRepository(Supabase.instance.client);
+    // Disabled until server deployment and a full real-world security check.
+    if (const bool.fromEnvironment('HIKARI_PUBLICATIONS')) {
+      publications = SupabasePublicationRepository(Supabase.instance.client);
+    }
   } catch (_) {
     if (callback != null) callbackStatus = 'failure';
     // Каталог доступен даже при ошибке инициализации аккаунта.
@@ -66,7 +72,8 @@ Future<void> main() async {
         authCallbackStatusProvider.overrideWithValue(callbackStatus),
         communityRepositoryProvider.overrideWithValue(community),
         submissionRepositoryProvider.overrideWithValue(submissions),
-        moderationRepositoryProvider.overrideWithValue(moderation)],
+        moderationRepositoryProvider.overrideWithValue(moderation),
+        publicationRepositoryProvider.overrideWithValue(publications)],
       child: const HikariApp(),
     ),
   );

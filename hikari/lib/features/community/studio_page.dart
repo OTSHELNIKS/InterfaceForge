@@ -207,6 +207,7 @@ class _StudioPageState extends ConsumerState<StudioPage> {
     final pending = _works.where((work) => work.status == 'pending').toList();
     final cancelled = _works.where((work) => work.status == 'cancelled').toList();
     final approved = _works.where((work) => work.status == 'approved_private').toList();
+    final published = _works.where((work) => work.status == 'published').toList();
     final rejected = _works.where((work) => work.status == 'rejected').toList();
     return PageFrame(child: Align(alignment: Alignment.topLeft, child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 720),
@@ -239,6 +240,11 @@ class _StudioPageState extends ConsumerState<StudioPage> {
               Text('Предварительно одобрены', style: AppText.display(22, color: ink)),
               const Text('Работы остаются закрытыми и не опубликованы.'),
               for (final work in approved) _workTile(work, 'Не опубликовано'),
+            ],
+            if (published.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 24),
+              Text('Опубликованы', style: AppText.display(22, color: ink)),
+              for (final work in published) _workTile(work, 'Публично', trailing: TextButton(onPressed: () => context.go('/community-wallpapers/${work.id}'), child: const Text('Открыть'))),
             ],
             if (rejected.isNotEmpty) ...<Widget>[
               const SizedBox(height: 24),

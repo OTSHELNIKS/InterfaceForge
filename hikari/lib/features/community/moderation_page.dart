@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hikari/core/theme/app_text.dart';
 import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/community/moderation_repository.dart';
+import 'package:hikari/features/community/publication_repository.dart';
 import 'package:hikari/features/website/website.dart';
 
 class ModerationPage extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
   bool _busy = false;
   String? _message;
   List<ReviewWork> _queue = <ReviewWork>[];
+  List<ReviewWork> _ready = <ReviewWork>[];
 
   @override
   void initState() {
@@ -42,13 +44,15 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
     final id = account?.userId;
     final generation = ++_generation;
     _accountId = id;
-    setState(() { _loading = id != null && repo != null; _allowed = false; _queue = <ReviewWork>[]; _message = null; });
+    setState(() { _loading = id != null && repo != null; _allowed = false; _queue = <ReviewWork>[]; _ready = <ReviewWork>[]; _message = null; });
     if (id == null || repo == null) return;
     try {
       final allowed = await repo.isModerator();
       final queue = allowed ? await repo.queue() : <ReviewWork>[];
+      final publisher = ref.read(publicationRepositoryProvider);
+      final ready = allowed && publisher != null ? await publisher.ready() : <ReviewWork>[];
       if (!mounted || generation != _generation || account?.userId != id) return;
-      setState(() { _loading = false; _allowed = allowed; _queue = queue; });
+      setState(() { _loading = false; _allowed = allowed; _queue = queue; _ready = ready; });
     } catch (_) {
       if (mounted && generation == _generation && account?.userId == id) {
         setState(() { _loading = false; _message = 'Не удалось загрузить очередь. Проверьте подключение.'; });
@@ -101,6 +105,31 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
     }
   }
 
+  Future<void> _publish(ReviewWork work) async {
+    final id = _accountId;
+    final repo = ref.read(publicationRepositoryProvider);
+    if (_busy || repo == null || id == null) return;
+    final accept = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 560),
+      title: const Text('Опубликовать работу?'),
+      content: const Text('Убедитесь, что вы проверили содержание и права. Сервер создаст обработанные копии и опубликует работу. Отозвать скачанные копии нельзя.'),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Назад')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Опубликовать')),
+      ],
+    ));
+    if (!mounted || accept != true || _accountId != id) return;
+    setState(() { _busy = true; _message = null; });
+    try {
+      await repo.publish(work);
+      if (!mounted || _accountId != id) return;
+      await _load();
+      if (mounted && _accountId == id) setState(() => _message = 'Работа опубликована.');
+    } catch (_) {
+      if (mounted && _accountId == id) setState(() => _message = 'Не удалось подтвердить публикацию. Обновите очередь: возможно, она уже завершилась. Проверьте JPEG и его размер.');
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
   @override
   void dispose() { _generation++; _subscription?.cancel(); super.dispose(); }
 
@@ -113,7 +142,9 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
         sectionTitle('Модерация', eyebrow: 'Hikari · Сообщество', description: 'Закрытая очередь обоев.'),
         const SizedBox(height: 18),
-        Text('Предварительное одобрение не публикует работу. Исходные файлы не проверены и не показываются в браузере.', style: AppText.body(14, color: muted)),
+        Text(ref.watch(publicationRepositoryProvider) == null
+          ? 'Предварительное одобрение не публикует работу. Исходные файлы не проверены и не показываются в браузере.'
+          : 'Сначала проверьте работу и предварительно одобрите. Затем отдельно подтвердите публикацию обработанной копии.', style: AppText.body(14, color: muted)),
         const SizedBox(height: 20),
         if (account == null || repo == null) const Text('Сервис сообщества сейчас недоступен.')
         else if (account.userId == null) ...<Widget>[
@@ -128,6 +159,20 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
             if (_queue.isEmpty) const Text('Нет работ, ожидающих проверки.'),
             if (_queue.length == 50) const Text('Показаны первые 50 работ; после проверки обновите очередь.'),
             for (final work in _queue) _tile(work),
+            if (ref.watch(publicationRepositoryProvider) != null) ...<Widget>[
+              const SizedBox(height: 24),
+              Text('Готовы к публикации', style: AppText.display(22, color: ink)),
+              if (_ready.isEmpty) const Text('Нет предварительно одобренных работ.'),
+              for (final work in _ready) Container(
+                margin: const EdgeInsets.only(top: 12), padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                  Text(work.title, style: AppText.display(22, color: ink)),
+                  Text(work.author, style: AppText.body(13, color: muted)),
+                  if (work.description.isNotEmpty) Text(work.description, style: AppText.body(14, color: ink)),
+                  FilledButton(onPressed: _busy ? null : () => _publish(work), child: const Text('Опубликовать работу')),
+                ])),
+            ],
           ] else if (_message != null) Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: _load, child: const Text('Повторить'))),
         ],
       ]),

@@ -20,6 +20,6 @@ Deno.serve(async (request) => {
     if (typeof path !== 'string' || !path.startsWith(`${id}/`) || !/^[a-f0-9/-]+\/(preview|wallpaper)\.jpg$/i.test(path)) return new Response(null, {status: 500, headers: cors});
     const image = await fetch(`${origin}/storage/v1/object/hikari-wallpaper-published/${path}`, {headers});
     if (!image.ok) return new Response(null, {status: 503, headers: cors});
-    return new Response(image.body, {status: 200, headers: {...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=60'}});
+    return new Response(image.body, {status: 200, headers: {...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=60', ...(variant === 'wallpaper' ? {'Content-Disposition': `attachment; filename="hikari-${id}.jpg"`} : {})}});
   } catch (_) { return new Response(null, {status: 503, headers: cors}); }
 });

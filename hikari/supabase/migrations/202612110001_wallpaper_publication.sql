@@ -57,3 +57,19 @@ begin
 end $$;
 revoke all on function public.hikari_commit_wallpaper_publication(uuid, uuid, uuid, integer, integer) from public, anon, authenticated;
 grant execute on function public.hikari_commit_wallpaper_publication(uuid, uuid, uuid, integer, integer) to service_role;
+
+-- Approved originals remain inaccessible to moderators via Storage after review.
+-- A small metadata-only queue lets a moderator trigger trusted processing.
+create function public.hikari_publication_queue()
+returns table(id uuid, author_id uuid, title text, description text, handle text, display_name text, submitted_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.hikari_is_moderator() then raise exception 'moderator_required' using errcode = 'P0001'; end if;
+  return query select s.id, s.author_id, s.title, s.description, p.handle, p.display_name, s.submitted_at
+    from public.hikari_wallpaper_submissions s
+    join public.hikari_creator_profiles p on p.user_id = s.author_id
+    where s.status = 'approved_private' and s.author_id <> auth.uid()
+    order by s.reviewed_at, s.id limit 50;
+end $$;
+revoke all on function public.hikari_publication_queue() from public, anon;
+grant execute on function public.hikari_publication_queue() to authenticated;

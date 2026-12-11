@@ -5,6 +5,7 @@ import 'package:hikari/features/website/website.dart';
 import 'package:hikari/features/community/account_page.dart';
 import 'package:hikari/features/community/studio_page.dart';
 import 'package:hikari/features/community/moderation_page.dart';
+import 'package:hikari/features/community/publication_page.dart';
 
 final authCallbackStatusProvider = Provider<String?>((ref) => null);
 
@@ -19,6 +20,7 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
         GoRoute(path: '/home', builder: (context, state) => const WebsiteHome()),
         GoRoute(path: '/catalog', builder: (context, state) => WebsiteCatalog(uri: state.uri)),
         GoRoute(path: '/wallpapers', builder: (context, state) => WallpaperCatalog(uri: state.uri)),
+        GoRoute(path: '/community-wallpapers/:id', builder: (context, state) => PublishedWallpaperPage(id: state.pathParameters['id']!)),
         GoRoute(path: '/wallpapers/:id', builder: (context, state) => WallpaperDetail(id: state.pathParameters['id']!)),
         GoRoute(path: '/collections', builder: (context, state) => const WebsiteCollections()),
         GoRoute(path: '/favorites', builder: (context, state) => const WebsiteCatalog(favoritesOnly: true)),

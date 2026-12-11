@@ -15,6 +15,7 @@ import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/community/submission_repository.dart';
 import 'package:hikari/features/community/studio_page.dart';
 import 'package:hikari/features/community/moderation_repository.dart';
+import 'package:hikari/features/community/publication_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeCommunity implements CommunityRepository {
@@ -68,8 +69,20 @@ class FakeModeration implements ModerationRepository {
   @override Future<void> review(ReviewWork work, String value, String reason) async { decision = value; note = reason; works.remove(work); }
 }
 
+class FakePublications implements PublicationRepository {
+  bool published = false;
+  final PublishedWallpaper work = const PublishedWallpaper(id: 'work', title: 'Цветение', description: 'Описание работы',
+    width: 1600, height: 900, handle: 'author', author: 'Автор');
+  final ReviewWork review = const ReviewWork(id: 'work', authorId: 'other', title: 'Готовая работа',
+    description: '', author: 'Автор · @author', submittedAt: '');
+  @override Future<List<PublishedWallpaper>> list({String? handle}) async => handle == null || handle == 'author' ? <PublishedWallpaper>[work] : <PublishedWallpaper>[];
+  @override Future<PublishedWallpaper?> find(String id) async => id == work.id ? work : null;
+  @override Future<List<ReviewWork>> ready() async => published ? <ReviewWork>[] : <ReviewWork>[review];
+  @override Future<void> publish(ReviewWork work) async { published = true; }
+}
+
 void main() {
-  Future<FakeCommunity> launch(WidgetTester tester, Size size, {FakeSubmissions? submissions, FakeModeration? moderation}) async {
+  Future<FakeCommunity> launch(WidgetTester tester, Size size, {FakeSubmissions? submissions, FakeModeration? moderation, FakePublications? publications}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -85,6 +98,7 @@ void main() {
       communityRepositoryProvider.overrideWithValue(repo),
       submissionRepositoryProvider.overrideWithValue(submissions),
       moderationRepositoryProvider.overrideWithValue(moderation),
+      publicationRepositoryProvider.overrideWithValue(publications),
       wallpaperPickerProvider.overrideWithValue(() async => PickedImage(Uint8List.fromList(<int>[0xff, 0xd8, 0xff, 0xd9]))),
     ], child: const HikariApp()));
     await tester.pumpAndSettle();
@@ -229,6 +243,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('У этого аккаунта нет доступа к модерации.'), findsOneWidget);
     expect(find.text('Новая работа'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('published work appears in catalog and opens its own page', (tester) async {
+    final publications = FakePublications();
+    await launch(tester, const Size(1223, 900), publications: publications);
+    await tester.tap(find.text('Обои').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Обои авторов'), findsOneWidget);
+    expect(find.text('Цветение'), findsOneWidget);
+    await tester.ensureVisible(find.text('Цветение'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Цветение'));
+    await tester.pumpAndSettle();
+    expect(find.text('Описание работы'), findsOneWidget);
+    expect(find.textContaining('1600 × 900'), findsOneWidget);
+    expect(find.text('Скачать обои'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('moderator confirms publication of preapproved work', (tester) async {
+    final publications = FakePublications();
+    final account = await launch(tester, const Size(1223, 900), moderation: FakeModeration(), publications: publications);
+    await account.signIn('mod@example.test', 'test-password');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Аккаунт').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Модерация →'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Модерация →'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Опубликовать работу'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Опубликовать работу'));
+    await tester.pumpAndSettle();
+    expect(publications.published, isFalse);
+    await tester.tap(find.widgetWithText(FilledButton, 'Опубликовать'));
+    await tester.pumpAndSettle();
+    expect(publications.published, isTrue);
+    expect(find.text('Работа опубликована.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

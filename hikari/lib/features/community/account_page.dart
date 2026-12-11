@@ -7,6 +7,8 @@ import 'package:hikari/core/theme/app_text.dart';
 import 'package:hikari/app/router.dart';
 import 'package:hikari/features/community/community_repository.dart';
 import 'package:hikari/features/community/moderation_repository.dart';
+import 'package:hikari/features/community/publication_repository.dart';
+import 'package:hikari/features/community/publication_page.dart';
 import 'package:hikari/features/website/website.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -270,7 +272,9 @@ class PublicCreatorPage extends ConsumerWidget {
           sectionTitle(profile.displayName, eyebrow: 'АВТОР · @${profile.handle}', uppercaseEyebrow: false),
           if (profile.bio.isNotEmpty) ...<Widget>[const SizedBox(height: 18), Text(profile.bio, style: AppText.body(15, color: ink))],
           const SizedBox(height: 28),
-          Text('Публикации авторов появятся здесь после запуска загрузки и модерации.', style: AppText.body(14, color: muted)),
+          if (ref.watch(publicationRepositoryProvider) == null)
+            Text('Публикации авторов появятся здесь после запуска загрузки и модерации.', style: AppText.body(14, color: muted))
+          else PublishedSection(handle: profile.handle),
         ]);
       },
     ));

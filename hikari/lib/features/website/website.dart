@@ -10,6 +10,7 @@ import 'package:hikari/core/widgets/grain_overlay.dart';
 import 'package:hikari/features/home/design_data.dart';
 import 'package:hikari/data/models/hikari_item.dart';
 import 'package:hikari/features/website/download.dart';
+import 'package:hikari/features/community/publication_page.dart';
 
 const paper = Color(0xFFF2EDE3);
 const card = Color(0xFFFAF6EE);
@@ -50,7 +51,7 @@ class _WebsiteShellState extends ConsumerState<WebsiteShell> {
 
   bool _active(String path) => widget.location == path ||
       (path == '/catalog' && widget.location.startsWith('/item/')) ||
-      (path == '/wallpapers' && widget.location.startsWith('/wallpapers/')) ||
+      (path == '/wallpapers' && (widget.location.startsWith('/wallpapers/') || widget.location.startsWith('/community-wallpapers/'))) ||
       (path == '/account' && widget.location.startsWith('/creators/'));
 
   void _go(String path, {bool drawer = false}) {
@@ -737,6 +738,7 @@ class _WallpaperCatalogState extends ConsumerState<WallpaperCatalog> {
         child: const Text('Сбросить фильтры'),
       )),
       const SizedBox(height: 20),
+      PublishedSection(query: query, phone: orientation == 'phone', colorFilter: palette != null),
       catalog.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Text('Не удалось загрузить каталог: $error', style: AppText.body(14, color: muted)),
