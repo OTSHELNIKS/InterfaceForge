@@ -12,8 +12,11 @@ const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods
  const browser = await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  let ready = true, number = 0;
  const page = await browser.newPage({viewport:{width:1223,height:900},deviceScaleFactor:1});
+ page.on('console', m => { if (m.type() === 'error') console.log('Browser error:', m.text()); });
+ page.on('pageerror', e => console.log('Page error:', e.message));
  await page.route('https://tscnzofjqmkserxjyrut.supabase.co/**', async route => {
    const req=route.request(), u=new URL(req.url()), path=u.pathname;
+   console.log('Fixture request:', req.method(), path);
    const fulfill=(data, status=200) => route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
    if (req.method()==='OPTIONS') return route.fulfill({status:204,headers});
    if (path.endsWith('/auth/v1/user')) return fulfill({id:mod,aud:'authenticated',role:'authenticated',email:'test@example.test',created_at:'2026-01-01T00:00:00Z',app_metadata:{},user_metadata:{}});
@@ -31,6 +34,8 @@ const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods
  async function route(path) {await page.goto(`http://127.0.0.1:4173/#${path}`,{waitUntil:'networkidle',timeout:90000}); await page.waitForTimeout(1200);}
  try {
    await route('/wallpapers');
+   console.log('Catalog accessibility tree:', await page.locator('body').ariaSnapshot());
+   await shot('catalog-initial');
    await page.getByText('Тестовая сакура',{exact:true}).waitFor({timeout:20000}); await shot('catalog');
    await page.getByText('Тестовая сакура',{exact:true}).click(); await page.getByText('Демонстрационная работа для проверки интерфейса',{exact:true}).waitFor(); await shot('detail');
    await page.getByText('Тестовый автор · @test_author',{exact:true}).click(); await page.getByText('Тестовый профиль.').waitFor(); await shot('profile');
