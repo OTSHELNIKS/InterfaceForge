@@ -11,7 +11,7 @@ function mock({missing=false, path=null}={}) {
   globalThis.fetch=async (url, options={}) => {
     calls.push(url);
     if (url.includes('/rest/v1/')) return new Response(JSON.stringify(missing ? [] : [{preview_path: path ?? `${id}/${nonce}/preview.jpg`}]));
-    if (url.includes('/storage/v1/object/')) return new Response(new Uint8Array([255,216,255,217]));
+    if (url.includes('/storage/v1/object/authenticated/')) return new Response(new Uint8Array([255,216,255,217]));
     throw Error('unexpected request');
   };
   return calls;

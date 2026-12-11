@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     if (!query.ok) throw Error('work_lookup');
     const rows = await query.json(); const work = rows[0];
     if (rows.length !== 1 || work.status !== 'approved_private' || work.author_id === user.id || !uuid.test(work.author_id)) return respond(409, 'publication_not_allowed');
-    const source = await fetch(`${origin}/storage/v1/object/hikari-wallpaper-drafts/${work.author_id}/${id}/original.jpg`, {headers});
+    const source = await fetch(`${origin}/storage/v1/object/authenticated/hikari-wallpaper-drafts/${work.author_id}/${id}/original.jpg`, {headers});
     if (!source.ok) throw Error('source_unavailable');
     const length = Number(source.headers.get('content-length') || 0);
     if (length > 10 * 1024 * 1024) return respond(422, 'invalid_image');

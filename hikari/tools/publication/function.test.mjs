@@ -18,7 +18,7 @@ function mock({allowed=true, status='approved_private', self=false, invalid=fals
     if (url.endsWith('/auth/v1/user')) return json({id: self ? author : moderator});
     if (url.includes('/rest/v1/hikari_moderators?')) return json(allowed ? [{}] : []);
     if (url.includes('/rest/v1/hikari_wallpaper_submissions?')) return json([{id, author_id: author, status}]);
-    if (url.includes('/storage/v1/object/hikari-wallpaper-drafts/')) return new Response(invalid ? new Uint8Array([255,216,255,217]) : jpegData);
+    if (url.includes('/storage/v1/object/authenticated/hikari-wallpaper-drafts/')) return new Response(invalid ? new Uint8Array([255,216,255,217]) : jpegData);
     if (url.includes('/storage/v1/object/hikari-wallpaper-published/')) {
       if (secondUploadFails && url.endsWith('/wallpaper.jpg')) return new Response(null, {status: 500});
       return new Response(null, {status: 200});
