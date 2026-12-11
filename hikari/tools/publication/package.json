@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "build": "esbuild ../../supabase/functions/hikari-publish-wallpaper/index.mjs --bundle --format=esm --platform=neutral --external:node:buffer --outfile=build/publish.js" },
+  "dependencies": { "jpeg-js": "0.4.4" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

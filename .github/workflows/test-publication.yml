@@ -1,0 +1,29 @@
+name: Test publication prototype
+on:
+  push:
+    branches: [arena/45285b5c-interfaceforge]
+    paths:
+      - 'hikari/tools/publication/**'
+      - 'hikari/supabase/functions/**'
+      - '.github/workflows/test-publication.yml'
+  pull_request:
+    paths:
+      - 'hikari/tools/publication/**'
+      - 'hikari/supabase/functions/**'
+      - '.github/workflows/test-publication.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+        working-directory: hikari/tools/publication
+      - run: npm test
+        working-directory: hikari/tools/publication
+      - run: npm run build
+        working-directory: hikari/tools/publication
