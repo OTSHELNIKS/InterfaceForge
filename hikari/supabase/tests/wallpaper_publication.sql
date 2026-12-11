@@ -18,6 +18,14 @@ begin
     ('hikari-wallpaper-published', path || 'preview.jpg', '{"size":123,"mimetype":"image/jpeg"}'),
     ('hikari-wallpaper-published', path || 'wallpaper.jpg', '{"size":123,"mimetype":"image/jpeg"}');
 
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', outsider::text, true);
+  denied := false;
+  begin perform * from public.hikari_publication_queue();
+    exception when raise_exception then denied := true; end;
+  if not denied then raise exception 'non-moderator can read queue'; end if;
+  perform set_config('request.jwt.claim.sub', mod_id::text, true);
+  if (select count(*) from public.hikari_publication_queue() where id = work) <> 1 then raise exception 'approved work missing from queue'; end if;
   perform set_config('role', 'anon', true);
   if (select count(*) from public.hikari_wallpaper_publications where id = work) <> 0 then raise exception 'unpublished metadata visible'; end if;
   if (select count(*) from storage.objects where bucket_id = 'hikari-wallpaper-published') <> 0 then raise exception 'processed private files exposed'; end if;

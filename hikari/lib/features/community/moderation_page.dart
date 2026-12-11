@@ -162,6 +162,7 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
             if (ref.watch(publicationRepositoryProvider) != null) ...<Widget>[
               const SizedBox(height: 24),
               Text('Готовы к публикации', style: AppText.display(22, color: ink)),
+              const SizedBox(height: 8),
               if (_ready.isEmpty) const Text('Нет предварительно одобренных работ.'),
               for (final work in _ready) Container(
                 margin: const EdgeInsets.only(top: 12), padding: const EdgeInsets.all(18),
@@ -169,7 +170,8 @@ class _ModerationPageState extends ConsumerState<ModerationPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                   Text(work.title, style: AppText.display(22, color: ink)),
                   Text(work.author, style: AppText.body(13, color: muted)),
-                  if (work.description.isNotEmpty) Text(work.description, style: AppText.body(14, color: ink)),
+                  if (work.description.isNotEmpty) ...<Widget>[const SizedBox(height: 8), Text(work.description, style: AppText.body(14, color: ink))],
+                  const SizedBox(height: 12),
                   FilledButton(onPressed: _busy ? null : () => _publish(work), child: const Text('Опубликовать работу')),
                 ])),
             ],
