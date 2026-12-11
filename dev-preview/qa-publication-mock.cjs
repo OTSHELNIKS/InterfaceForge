@@ -41,7 +41,7 @@ const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods
    await page.getByRole('button',{name:'Тестовый автор · @test_author'}).click(); await page.getByText('Тестовый профиль.').waitFor(); await shot('profile');
    const jwt = [Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:mod,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})).toString('base64url'),'fixture'].join('.');
    const fragment=new URLSearchParams({access_token:jwt,refresh_token:'fixture-refresh',expires_in:'3600',token_type:'bearer',type:'signup'});
-   await page.goto(`http://127.0.0.1:4173/#${fragment}`,{waitUntil:'networkidle',timeout:90000}); await page.waitForTimeout(1400);
+   await page.goto(`http://127.0.0.1:4173/?fixture=moderator#${fragment}`,{waitUntil:'networkidle',timeout:90000}); await page.waitForTimeout(1400);
    await page.getByText('Модерация →').click(); await page.getByText('Ожидает публикации',{exact:true}).waitFor({timeout:20000}); await shot('moderation');
    await page.getByText('Опубликовать работу',{exact:true}).click(); await page.getByText('Опубликовать работу?').waitFor(); await shot('confirm');
    await page.getByRole('button',{name:'Опубликовать',exact:true}).click(); await page.getByText('Работа опубликована.').waitFor(); await shot('published-fixture');
