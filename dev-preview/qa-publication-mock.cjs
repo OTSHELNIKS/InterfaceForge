@@ -36,18 +36,18 @@ const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods
    await route('/wallpapers');
    console.log('Catalog accessibility tree:', await page.locator('body').ariaSnapshot());
    await shot('catalog-initial');
-   await page.getByText('Тестовая сакура',{exact:true}).waitFor({timeout:20000}); await shot('catalog');
-   await page.getByText('Тестовая сакура',{exact:true}).click(); await page.getByText('Демонстрационная работа для проверки интерфейса',{exact:true}).waitFor(); await shot('detail');
-   await page.getByText('Тестовый автор · @test_author',{exact:true}).click(); await page.getByText('Тестовый профиль.').waitFor(); await shot('profile');
+   await page.getByRole('button',{name:/Тестовая сакура/}).waitFor({timeout:20000}); await shot('catalog');
+   await page.getByRole('button',{name:/Тестовая сакура/}).click(); await page.getByText('Демонстрационная работа для проверки интерфейса').waitFor(); await shot('detail');
+   await page.getByRole('button',{name:'Тестовый автор · @test_author'}).click(); await page.getByText('Тестовый профиль.').waitFor(); await shot('profile');
    const jwt = [Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:mod,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})).toString('base64url'),'fixture'].join('.');
    const fragment=new URLSearchParams({access_token:jwt,refresh_token:'fixture-refresh',expires_in:'3600',token_type:'bearer',type:'signup'});
    await page.goto(`http://127.0.0.1:4173/#${fragment}`,{waitUntil:'networkidle',timeout:90000}); await page.waitForTimeout(1400);
    await page.getByText('Модерация →').click(); await page.getByText('Ожидает публикации',{exact:true}).waitFor({timeout:20000}); await shot('moderation');
    await page.getByText('Опубликовать работу',{exact:true}).click(); await page.getByText('Опубликовать работу?').waitFor(); await shot('confirm');
    await page.getByRole('button',{name:'Опубликовать',exact:true}).click(); await page.getByText('Работа опубликована.').waitFor(); await shot('published-fixture');
-   await page.setViewportSize({width:390,height:844}); await route('/wallpapers'); await page.getByText('Тестовая сакура',{exact:true}).waitFor(); await shot('mobile-catalog');
-   await page.getByText('Тестовая сакура',{exact:true}).click(); await page.getByText('Демонстрационная работа для проверки интерфейса').waitFor(); await shot('mobile-detail');
-   await page.getByText('Тестовый автор · @test_author',{exact:true}).click(); await page.getByText('Тестовый профиль.').waitFor(); await shot('mobile-profile');
+   await page.setViewportSize({width:390,height:844}); await route('/wallpapers'); await page.getByRole('button',{name:/Тестовая сакура/}).waitFor(); await shot('mobile-catalog');
+   await page.getByRole('button',{name:/Тестовая сакура/}).click(); await page.getByText('Демонстрационная работа для проверки интерфейса').waitFor(); await shot('mobile-detail');
+   await page.getByRole('button',{name:'Тестовый автор · @test_author'}).click(); await page.getByText('Тестовый профиль.').waitFor(); await shot('mobile-profile');
    assert.equal(ready,false); console.log('Mock UI screenshot journey passed:', number);
  } finally {await browser.close();}
 })().catch(e => {console.error(e); process.exit(1);});
