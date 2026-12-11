@@ -58,3 +58,11 @@ test('cleans failed upload, but leaves objects private on ambiguous database out
   calls = mock({commit:500}); assert.equal((await handler(request())).status, 500);
   assert.ok(!calls.some(([url, options]) => url.endsWith('wallpaper-published') && options.method === 'DELETE'));
 });
+test('rejects malformed and non-object JSON without backend calls', async () => {
+  for (const body of ['{', 'null', '[]', '"x"', '{}']) {
+    const calls = mock();
+    const malformed = new Request('https://example.test', {method: 'POST', headers: {authorization: 'Bearer token'}, body});
+    assert.equal((await handler(malformed)).status, 400);
+    assert.equal(calls.length, 0);
+  }
+});

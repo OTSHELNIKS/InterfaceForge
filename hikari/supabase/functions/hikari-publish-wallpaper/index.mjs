@@ -25,8 +25,10 @@ Deno.serve(async (req) => {
     if (!reader) return respond(400, 'request');
     while (true) { const {value, done} = await reader.read(); if (done) break; total += value.length; if (total > 1024) { await reader.cancel(); return respond(400, 'request'); } parts.push(value); }
     const input = new Uint8Array(total); let offset = 0; for (const part of parts) { input.set(part, offset); offset += part.length; }
-    const {id} = JSON.parse(new TextDecoder().decode(input));
-    if (typeof id !== 'string' || !uuid.test(id)) return respond(400, 'request');
+    let payload;
+    try { payload = JSON.parse(new TextDecoder().decode(input)); } catch (_) { return respond(400, 'request'); }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || typeof payload.id !== 'string' || !uuid.test(payload.id)) return respond(400, 'request');
+    const id = payload.id.toLowerCase();
     const auth = await fetch(`${origin}/auth/v1/user`, {headers: {apikey: anonKey, Authorization: token}});
     if (!auth.ok) return respond(401, 'authentication');
     const user = await auth.json();

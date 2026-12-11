@@ -32,3 +32,21 @@ test('rejects an unexpected storage path rather than reading drafts', async () =
   const calls=mock({path:'../../hikari-wallpaper-drafts/original.jpg'});
   assert.equal((await handler(req(`id=${id}&variant=preview`))).status,500); assert.equal(calls.length,1);
 });
+test('requires the exact publication id, nonce and requested variant in the path', async () => {
+  for (const path of [`${id}/not-a-uuid/preview.jpg`, `${id}/${nonce}/nested/preview.jpg`, `${id}/${nonce}/wallpaper.jpg`, `${nonce}/${nonce}/preview.jpg`]) {
+    const calls = mock({path});
+    assert.equal((await handler(req(`id=${id}&variant=preview`))).status, 500);
+    assert.equal(calls.length, 1);
+  }
+});
+test('accepts uppercase UUID input while using the canonical database id', async () => {
+  const canonical = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+  const calls = [];
+  globalThis.fetch = async url => {
+    calls.push(url);
+    if (url.includes('/rest/v1/')) return new Response(JSON.stringify([{preview_path: `${canonical}/${nonce}/preview.jpg`}]));
+    return new Response(new Uint8Array([255,216,255,217]));
+  };
+  assert.equal((await handler(req(`id=${canonical.toUpperCase()}&variant=preview`))).status, 200);
+  assert.ok(calls[0].includes(`id=eq.${canonical}`));
+});
