@@ -1,6 +1,8 @@
 name: Temporary publication UI audit
 on:
-  workflow_dispatch:
+  push:
+    branches: [arena/45285b5c-interfaceforge]
+    paths: ['.github/workflows/temporary-publication-ui.yml']
 permissions:
   contents: write
 jobs:
