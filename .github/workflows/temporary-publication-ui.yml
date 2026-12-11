@@ -37,6 +37,7 @@ jobs:
           READY=0
           for i in $(seq 1 40); do if curl -fsS http://127.0.0.1:4173/ >/dev/null; then READY=1; break; fi; sleep 1; done
           if [ "$READY" != "1" ]; then cat /tmp/hikari-server.log; exit 1; fi
+          rm -f design/qa/publication-mock/*.jpg
           node dev-preview/qa-publication-mock.cjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -50,6 +51,6 @@ jobs:
           if ! test -d design/qa/publication-mock; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f design/qa/publication-mock/*.jpg
+          git add -f -A design/qa/publication-mock/
           git diff --cached --quiet || git commit -m "QA: capture mocked publication journey"
           git push origin HEAD:refs/heads/arena/45285b5c-interfaceforge
