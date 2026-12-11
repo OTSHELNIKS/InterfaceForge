@@ -46,7 +46,7 @@ jobs:
           path: design/qa/publication-mock/*.jpg
           if-no-files-found: warn
       - name: Save screenshot evidence
-        if: always()
+        if: success()
         run: |
           if ! test -d design/qa/publication-mock; then exit 0; fi
           git config user.name "github-actions[bot]"
