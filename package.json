@@ -1,0 +1,37 @@
+{
+  "name": "interfaceforge",
+  "version": "1.0.0",
+  "description": "MODLAB — сообщество и студия кастомизации экранов телефона",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OTSHELNIKS/InterfaceForge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/OTSHELNIKS/InterfaceForge/issues"
+  },
+  "homepage": "https://github.com/OTSHELNIKS/InterfaceForge#readme",
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "5.9",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
